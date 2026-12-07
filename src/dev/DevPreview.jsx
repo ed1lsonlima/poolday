@@ -5,6 +5,7 @@ import AdminPanel from '../components/admin/AdminPanel'
 import { Painel } from '../painel/PainelApp'
 import HostVerificationCard from '../components/host/HostVerificationCard'
 import VisitConsentField from '../components/host/VisitConsentField'
+import CityField from '../components/common/CityField'
 
 // Somente em desenvolvimento (import.meta.env.DEV): telas com dados fictícios, sem banco nem login.
 const day = offset => new Date(Date.now() - offset * 864e5).toISOString()
@@ -68,5 +69,11 @@ export default function DevPreview() {
   const { screen } = useParams()
   if (screen === 'verificacao') return <VerificationPreview/>
   if (screen === 'painel') return <Painel fonte={fontePainel}/>
+  if (screen === 'cidades') return <CidadesPreview/>
   return <AdminPreview/>
+}
+
+function CidadesPreview() {
+  const [local, setLocal] = useState({ state: 'AL', city: '', municipality_code: null })
+  return <div className="max-w-xl mx-auto p-4 space-y-3"><CityField value={local} onChange={v => setLocal(prev => ({ ...prev, ...v }))} required label="Cidade e estado"/><p className="text-sm" data-teste="escolhido">{local.state} / {local.city || '-'}</p></div>
 }

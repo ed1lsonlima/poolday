@@ -14,7 +14,79 @@ import { withReviewAuthors } from '../lib/publicProfiles'
 
 // Fotos: as da pasta /espacos foram escolhidas pelo dono; as "photo-..." vêm do Unsplash (gratuitas).
 const foto = (id, w = 900) => id.startsWith('/') ? id : `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`
-const FOTO_TOPO = '/espacos/chacara-quiosques.jpg'
+
+/* ── Bolhas do topo ──────────────────────────────────────────
+   Posições "aleatórias" fixas (mesmo resultado a cada carregamento).
+   Duas camadas: bolhas que sobem e bolhas que vagam pelo fundo. */
+function sorteio(seed) {
+  let s = seed
+  return () => { s = (s * 9301 + 49297) % 233280; return s / 233280 }
+}
+const RISING_BUBBLES = (() => {
+  const r = sorteio(7)
+  return Array.from({ length: 18 }, (_, i) => ({
+    size: Math.round(10 + r() * 46),
+    left: `${(i * 100 / 18 + r() * 4).toFixed(1)}%`,
+    duration: Math.round(11 + r() * 13),
+    delay: -Math.round(r() * 24),
+    opacity: +(0.35 + r() * 0.3).toFixed(2),
+    drift: `${Math.round(r() * 40 - 20)}px`,
+  }))
+})()
+const FLOATING_BUBBLES = (() => {
+  const r = sorteio(42)
+  return Array.from({ length: 34 }, () => ({
+    size: Math.round(6 + r() * 34),
+    top: `${Math.round(r() * 92)}%`,
+    left: `${Math.round(r() * 96)}%`,
+    duration: Math.round(12 + r() * 16),
+    delay: -Math.round(r() * 20),
+    opacity: +(0.12 + r() * 0.16).toFixed(2),
+    dx: `${Math.round(r() * 48 - 24)}px`,
+    dy: `${Math.round(r() * 48 - 24)}px`,
+  }))
+})()
+
+function HeroBubbles() {
+  return (
+    <div className="hero-bubbles" aria-hidden="true">
+      {FLOATING_BUBBLES.map((b, i) => (
+        <span
+          key={`f${i}`}
+          className="bubble-float"
+          style={{
+            width: b.size, height: b.size, top: b.top, left: b.left,
+            animationDuration: `${b.duration}s, ${Math.round(b.duration * 0.66)}s`,
+            animationDelay: `${b.delay}s, ${b.delay * 0.5}s`,
+            '--bubble-opacity': b.opacity, '--dx': b.dx, '--dy': b.dy,
+          }}
+        />
+      ))}
+      {RISING_BUBBLES.map((b, i) => (
+        <span
+          key={`r${i}`}
+          className="bubble"
+          style={{
+            width: b.size, height: b.size, left: b.left,
+            animationDuration: `${b.duration}s`, animationDelay: `${b.delay}s`,
+            '--bubble-opacity': b.opacity, '--bubble-drift': b.drift,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+/* Onda de água no pé do topo, emendando com o fundo branco */
+function HeroOnda() {
+  const onda = 'M0 40 C 150 10 350 70 600 40 C 850 10 1050 70 1200 40 L 1200 80 L 0 80 Z'
+  return (
+    <div className="hero-onda" aria-hidden="true">
+      <svg viewBox="0 0 1200 80" preserveAspectRatio="none" className="hero-onda-tras"><path d={onda} /></svg>
+      <svg viewBox="0 0 1200 80" preserveAspectRatio="none" className="hero-onda-frente"><path d={onda} /></svg>
+    </div>
+  )
+}
 
 const CATEGORIES = [
   { id: 'pool',    label: 'Piscina', desc: 'Day use com a turma', img: '/espacos/piscina-cascata.jpg' },
@@ -196,15 +268,14 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-white">
 
-      {/* Topo com foto */}
-      <section className="relative pt-14 pb-16 px-4 overflow-hidden">
-        <img
-          src={foto(FOTO_TOPO, 1600)}
-          alt=""
-          fetchpriority="high"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-primary-900/60 via-primary-800/25 to-primary-900/55" />
+      {/* Topo azul com bolhas e onda */}
+      <section className="relative bg-gradient-to-br from-primary-600 via-primary-500 to-blue-400 pt-14 pb-24 px-4 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="hero-luz absolute -top-24 -right-16 w-96 h-96 bg-white/15 rounded-full blur-3xl" />
+          <div className="hero-luz hero-luz-2 absolute -bottom-24 -left-20 w-80 h-80 bg-cyan-200/20 rounded-full blur-3xl" />
+          <HeroBubbles />
+        </div>
+        <HeroOnda />
 
         <div className="relative max-w-xl mx-auto text-center">
           <h1 className="text-4xl font-extrabold text-white leading-tight mb-3 drop-shadow">
