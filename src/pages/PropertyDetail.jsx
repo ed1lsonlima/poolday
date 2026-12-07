@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useClientesAbertos } from '../lib/clientesAbertos'
+import ListaEspera from '../components/common/ListaEspera'
 import { useAuth } from '../context/AuthContext'
 import { MapPin, Users, Clock, Shield, Star, ChevronLeft, ChevronRight, Heart, Share2, CheckCircle, X } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -13,7 +15,9 @@ const amenityIcons = { 'Piscina': '🏊', 'Wi-Fi': '📶', 'Estacionamento': '�
 
 export default function PropertyDetail() {
   const { id } = useParams()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
+  const clientesAbertos = useClientesAbertos()
+  const reservasFechadas = clientesAbertos === false && !isAdmin
   const navigate = useNavigate()
   const [property, setProperty] = useState(null)
   const [host, setHost] = useState(null)
@@ -119,6 +123,7 @@ export default function PropertyDetail() {
   }
 
   async function handleBooking() {
+    if (reservasFechadas) { toast('As reservas abrem em breve. Deixe seu WhatsApp para ser avisado.'); return }
     if (!user) { toast.error('Faça login para reservar!'); navigate('/entrar'); return }
     if (!selectedDate) { toast.error('Selecione uma data!'); return }
     if (!quote || quoteLoading) { toast.error('Aguarde o cálculo do valor total.'); return }
@@ -372,7 +377,8 @@ export default function PropertyDetail() {
                 </div>
               )}
 
-              <button onClick={handleBooking} disabled={bookingLoading || quoteLoading || !quote || !selectedDate} className="btn-primary w-full text-center mb-3 disabled:opacity-60">
+              {reservasFechadas && <div className="mb-3"><ListaEspera compacto/></div>}
+              <button onClick={handleBooking} disabled={reservasFechadas || bookingLoading || quoteLoading || !quote || !selectedDate} className="btn-primary w-full text-center mb-3 disabled:opacity-60">
                 {bookingLoading ? 'Processando...' : quoteLoading ? 'Calculando total...' : paymentSummary?.paymentPlan === 'deposit' ? `Reservar pagando R$ ${paymentSummary.dueNow.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Reservar e pagar o total'}
               </button>
 
@@ -408,7 +414,7 @@ export default function PropertyDetail() {
       {/* Bottom bar mobile */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 flex items-center justify-between lg:hidden z-40">
         <div><span className="font-bold text-gray-800 text-lg">R$ {totalAmount.toLocaleString('pt-BR')}</span><span className="text-gray-500 text-sm">{quote ? ' total' : '/diária'}</span></div>
-        <button onClick={handleBooking} disabled={bookingLoading || quoteLoading || !quote || !selectedDate} className="btn-primary px-8 py-3 text-sm disabled:opacity-60">
+        <button onClick={handleBooking} disabled={reservasFechadas || bookingLoading || quoteLoading || !quote || !selectedDate} className="btn-primary px-8 py-3 text-sm disabled:opacity-60">
           {bookingLoading ? 'Aguarde...' : paymentSummary?.paymentPlan === 'deposit' ? 'Pagar 50%' : 'Reservar'}
         </button>
       </div>

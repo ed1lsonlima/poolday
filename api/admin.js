@@ -84,6 +84,38 @@ export default async function handler(req, res) {
       return res.status(200).json({ booking: bookingResult.data, messages: (messagesResult.data || []).reverse(), reports: reportsResult.data || [], moderation: moderationResult.data || [], acceptances: acceptanceResult.data || [], hasMore: messagesResult.data?.length === 500 })
     }
 
+    // Documentos da verificação: links temporários (10 min), abertos só aqui e registrados na auditoria.
+    if (req.method === 'GET' && req.query?.action === 'verificacao-detail') {
+      const hostId = req.query?.hostId
+      if (!uuid.test(hostId || '')) return res.status(400).json({ error: 'Conta inválida.' })
+      const { data: envio, error: envioError } = await db.from('verificacao_envios').select('*').eq('host_id', hostId).maybeSingle()
+      if (envioError) throw envioError
+      if (!envio) return res.status(404).json({ error: 'Verificação não encontrada.' })
+      const { error: auditError } = await db.rpc('admin_registrar_visualizacao_documentos', { p_actor: auth.user.id, p_host: hostId })
+      if (auditError) throw auditError
+      const arquivos = {}
+      for (const campo of ['doc_frente', 'doc_verso', 'selfie', 'video']) {
+        const { data: link } = await db.storage.from('verificacao-anfitriao').createSignedUrl(envio[campo], 600)
+        arquivos[campo] = link?.signedUrl || null
+      }
+      return res.status(200).json({ verificacao: { ...envio, arquivos } })
+    }
+
+    if (req.method === 'POST' && ['definir_clientes_abertos', 'decidir_verificacao'].includes(req.body?.action)) {
+      const { action, id, reason, abertos, aprovar } = req.body
+      const motivo = typeof reason === 'string' ? reason.trim() : ''
+      if (action === 'definir_clientes_abertos') {
+        if (typeof abertos !== 'boolean' || motivo.length < 5 || motivo.length > 500) return res.status(400).json({ error: 'Informe o motivo (mínimo 5 letras).' })
+        const { error } = await db.rpc('admin_definir_clientes_abertos', { p_actor: auth.user.id, p_abertos: abertos, p_motivo: motivo })
+        if (error) { console.error('Clientes abertos:', error.code); return res.status(400).json({ error: 'Não foi possível alterar.' }) }
+        return res.status(200).json({ success: true })
+      }
+      if (!uuid.test(id || '') || typeof aprovar !== 'boolean' || (!aprovar && (motivo.length < 5 || motivo.length > 500))) return res.status(400).json({ error: 'Para recusar, explique o motivo ao anfitrião.' })
+      const { error } = await db.rpc('admin_decidir_verificacao', { p_actor: auth.user.id, p_host: id, p_aprovar: aprovar, p_motivo: aprovar ? (motivo || 'Documentos conferidos.') : motivo })
+      if (error) { console.error('Verificação:', error.code); return res.status(400).json({ error: 'Não foi possível concluir. A verificação pode já ter sido analisada.' }) }
+      return res.status(200).json({ success: true })
+    }
+
     if (req.method === 'GET' && req.query?.action === 'property-detail') {
       const propertyId = req.query?.propertyId
       if (!uuid.test(propertyId || '')) return res.status(400).json({ error: 'Espaço inválido.' })
@@ -137,7 +169,15 @@ export default async function handler(req, res) {
     const [chatReports, chatModeration, verifications] = await Promise.all([
       rows('booking_chat_reports', 'id,booking_id,created_at'), rows('booking_chat_moderation_events', 'id,booking_id,created_at'), verificationData(),
     ])
-    return res.status(200).json({ users, properties, bookings, payments, events, audit, chatReports, chatModeration, verifications, referrers: referral?.referrers ?? null, referralConfig: referral?.config ?? null,
+    const [siteConfig, listaEspera, envios] = await Promise.all([
+      db.from('site_config').select('chave,valor'),
+      db.from('lista_espera').select('id,nome,whatsapp,cidade,created_at').order('created_at', { ascending: false }).limit(5000),
+      db.from('verificacao_envios').select('host_id,status,motivo,enviado_em,analisado_em').order('enviado_em', { ascending: false }).limit(5000),
+    ])
+    const semTabela = result => ['42P01', 'PGRST205'].includes(result.error?.code)
+    for (const result of [siteConfig, listaEspera, envios]) if (result.error && !semTabela(result)) throw result.error
+    const clientesAbertos = semTabela(siteConfig) ? true : (siteConfig.data.find(item => item.chave === 'clientes_abertos')?.valor ?? true) !== false
+    return res.status(200).json({ clientesAbertos, listaEspera: listaEspera.data || [], verificacoes: envios.data || [], users, properties, bookings, payments, events, audit, chatReports, chatModeration, verifications, referrers: referral?.referrers ?? null, referralConfig: referral?.config ?? null,
       referrals: referral ? referral.referrals.map(item => ({ ...item, coincidencias: coincidencias(referral.referrers.find(r => r.user_id === item.indicador_id), users.find(u => u.id === item.anfitriao_id), referral.cpfs.get(item.anfitriao_id)) })) : null, generatedAt: new Date().toISOString(), ownerId: auth.user.id })
   } catch (error) {
     console.error('Admin request failed:', error.code || error.message)

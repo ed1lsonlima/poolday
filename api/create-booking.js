@@ -24,6 +24,14 @@ export default async function handler(req, res) {
     if (profileError) throw profileError;
     if (profile.suspended) return res.status(403).json({ error: 'Sua conta está em análise. Entre em contato com o suporte.' });
 
+    // Pré-lançamento: enquanto as reservas de clientes estiverem fechadas, só a administração reserva (para testes).
+    const [{ data: abertos, error: abertosError }, { data: adm }] = await Promise.all([
+      supabase.rpc('clientes_abertos'),
+      supabase.from('admin_members').select('user_id').eq('user_id', user.id).maybeSingle(),
+    ]);
+    if (abertosError && !['42883', 'PGRST202'].includes(abertosError.code)) throw abertosError;
+    if (abertos === false && !adm) return res.status(403).json({ error: 'clientes_fechados', message: 'As reservas ainda não foram abertas. Deixe seu WhatsApp na página inicial para ser avisado.' });
+
     const { data, error } = await supabase.rpc('create_booking_hold_v2', {
       p_property_id: propertyId,
       p_client_id: user.id,

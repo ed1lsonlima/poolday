@@ -6,6 +6,8 @@ import {
   Calendar, ChevronDown, FileText
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { useClientesAbertos } from '../lib/clientesAbertos'
+import ListaEspera from '../components/common/ListaEspera'
 import PropertyCard from '../components/common/PropertyCard'
 import DatePicker from '../components/common/DatePicker'
 import { withReviewAuthors } from '../lib/publicProfiles'
@@ -182,6 +184,7 @@ function initialsOf(name = '') {
 }
 
 export default function Home() {
+  const clientesAbertos = useClientesAbertos()
   const [city, setCity]       = useState('')
   const [date, setDate]       = useState('')
   const [typeIdx, setTypeIdx] = useState(0)
@@ -335,6 +338,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {clientesAbertos === false && <section className="max-w-3xl mx-auto px-4 -mt-8 relative z-10"><ListaEspera/></section>}
 
       <section className="max-w-2xl mx-auto px-4 py-12">
         <Reveal>

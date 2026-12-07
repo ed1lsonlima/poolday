@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useAuth } from '../context/AuthContext'
+import { useClientesAbertos } from '../lib/clientesAbertos'
+import ListaEspera from '../components/common/ListaEspera'
 import PropertyCard from '../components/common/PropertyCard'
 import DatePicker from '../components/common/DatePicker'
 import { normalizeBookingDate } from '../components/common/BookingCalendar'
@@ -28,6 +31,8 @@ function PropertyCardSkeleton() {
 }
 
 export default function Explore() {
+  const clientesAbertos = useClientesAbertos()
+  const { isAdmin } = useAuth()
   const [params, setParams] = useSearchParams()
   const [properties, setProperties] = useState([])
   const [loading, setLoading] = useState(true)
@@ -143,6 +148,10 @@ export default function Explore() {
 
   const hasFilters = params.toString() !== ''
   const count = properties.length
+
+  if (clientesAbertos === false && !isAdmin) return (
+    <div className="min-h-[70vh] bg-gray-50 px-4 py-12"><div className="max-w-2xl mx-auto"><ListaEspera/></div></div>
+  )
 
   return (
     <div className="min-h-screen bg-gray-50">

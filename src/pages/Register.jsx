@@ -7,6 +7,7 @@ import CityField from '../components/common/CityField'
 import { clearHostSignupPrefill, readHostSignupPrefill } from '../lib/hostLanding'
 import { trackHostRegistration } from '../lib/tiktokPixel'
 import { supabase } from '../lib/supabase'
+import { useClientesAbertos } from '../lib/clientesAbertos'
 import { normalizeReferralCode, readReferralCode, saveReferralCode } from '../lib/referral'
 import { cpfValido, formatCpf } from '../lib/referralProgram'
 
@@ -32,6 +33,9 @@ export default function Register() {
   const [params] = useSearchParams()
   const initialRole = params.get('role') === 'host' ? 'host' : 'client'
   const [role, setRole] = useState(initialRole)
+  // Pré-lançamento: com as reservas fechadas, o cadastro é só para anfitriões.
+  const clientesAbertos = useClientesAbertos()
+  useEffect(() => { if (clientesAbertos === false) setRole('host') }, [clientesAbertos])
   const [form, setForm] = useState(() => initialRegisterForm(initialRole === 'host'))
   const [hasHostPrefill] = useState(() => initialRole === 'host' && Boolean(form.name || form.phone))
   const [showPass, setShowPass] = useState(false)
@@ -103,14 +107,14 @@ export default function Register() {
           </>
         )}
 
-        <div className="flex rounded-xl border border-gray-200 p-1 mb-6">
+        {clientesAbertos === false ? <p className="text-sm rounded-xl bg-primary-50 text-primary-800 px-4 py-3 mb-6">Por enquanto, o cadastro é só para <b>anfitriões</b>. Quer alugar? <Link to="/" className="font-semibold underline">Deixe seu WhatsApp</Link> e avisamos quando as reservas abrirem.</p> : <div className="flex rounded-xl border border-gray-200 p-1 mb-6">
           <button type="button" aria-pressed={role === 'client'} onClick={() => setRole('client')} className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${role === 'client' ? 'bg-primary-500 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
             Cliente
           </button>
           <button type="button" aria-pressed={role === 'host'} onClick={() => setRole('host')} className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-all ${role === 'host' ? 'bg-primary-500 text-white' : 'text-gray-500 hover:text-gray-700'}`}>
             Anfitrião
           </button>
-        </div>
+        </div>}
 
         {role === 'host' && hasHostPrefill && (
           <div className="mb-5 rounded-xl border border-primary-100 bg-primary-50 px-4 py-3 text-sm text-primary-700">

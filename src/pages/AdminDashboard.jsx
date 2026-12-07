@@ -23,6 +23,8 @@ async function adminFetch(query = '', body) {
 const SUCCESS = {
   approve_property: 'Espaço aprovado e publicado. O anfitrião foi avisado.',
   marcar_indicacao_paga: 'Indicação marcada como paga e registrada na auditoria.',
+  definir_clientes_abertos: 'Pronto. A mudança já vale no site e ficou registrada na auditoria.',
+  decidir_verificacao: 'Verificação concluída. O anfitrião foi avisado no painel.',
 }
 
 export default function AdminDashboard() {
@@ -70,5 +72,6 @@ export default function AdminDashboard() {
     busy={busy} error={error} onReload={load} acting={acting} onAction={act}
     onApprove={property => act({ action: 'approve_property', id: property.id })}
     onOpenProperty={async id => (await detail(`?action=property-detail&propertyId=${encodeURIComponent(id)}`))?.property || null}
+    onOpenVerificacao={async id => (await detail(`?action=verificacao-detail&hostId=${encodeURIComponent(id)}`))?.verificacao || null}
     onOpenChat={async id => { const result = await detail(`?action=chat-detail&bookingId=${encodeURIComponent(id)}`); if (result) load(); return result }}/>
 }

@@ -271,7 +271,7 @@ export default function HostDashboard() {
               </div>}
             </div>}
             <HostCpfCard userId={user?.id}/>
-            <HostVerificationCard dueAt={verificationDueAt} verified={profile?.verified}/>
+            <HostVerificationCard dueAt={verificationDueAt} verified={profile?.verified} userId={user?.id}/>
             <div className="bg-gradient-to-r from-orange-50 to-primary-50 border border-orange-100 rounded-2xl p-4 mb-6">
               <p className="font-bold text-gray-800 text-sm">🎁 Oferta de lançamento: 3 reservas com taxa zero</p>
               <p className="text-gray-600 text-xs mt-1">{promoRemaining > 0 ? `Você ainda tem ${promoRemaining} reserva${promoRemaining > 1 ? 's' : ''} recebendo 100% do valor anunciado.` : 'Suas 3 reservas promocionais foram utilizadas. Nas próximas, a taxa padrão é de 15%.'}</p>

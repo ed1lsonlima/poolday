@@ -4,6 +4,8 @@ import { dayBR, hostCancellations, inPeriod, isUnpaidHoldExpired, money, report,
 import { adminHome, referralTotals, splitEvents } from '../../lib/adminInbox'
 import BrazilMap from '../common/BrazilMap'
 import ReferralTab from './ReferralTab'
+import PreLancamento from './PreLancamento'
+import VerificacaoFila from './VerificacaoFila'
 import { Badge, Cell, Chips, Collapsible, CopyButton, Empty, ExportButton, Metric, SummaryLine, Table } from './AdminUI'
 
 export const TABS = [
@@ -42,7 +44,7 @@ const linkBtn = 'text-xs font-semibold text-primary-600 hover:underline py-1.5 d
 
 // Painel de administração. Só apresenta e organiza: todo acesso a dados passa pelas funções recebidas,
 // que chamam /api/admin (com MFA, auditoria e registro de cada consulta às conversas).
-export default function AdminPanel({ data, tab, onTab, busy, error, onReload, onAction, onApprove, onOpenProperty, onOpenChat, acting }) {
+export default function AdminPanel({ data, tab, onTab, busy, error, onReload, onAction, onApprove, onOpenProperty, onOpenChat, onOpenVerificacao, acting }) {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [search, setSearch] = useState('')
@@ -129,6 +131,8 @@ export default function AdminPanel({ data, tab, onTab, busy, error, onReload, on
     {showPeriod && tab !== 'overview' && <div className="mb-5">{periodBar}</div>}
 
     {tab === 'overview' && <div className="space-y-5">
+      <PreLancamento abertos={data.clientesAbertos !== false} lista={data.listaEspera || []} acting={acting} onAction={onAction}/>
+      <VerificacaoFila verificacoes={data.verificacoes || []} usersById={usersById} acting={acting} onAction={onAction} onOpen={onOpenVerificacao}/>
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3"><Metric label="Anfitriões novos na semana" value={home.newHostsWeek} note="Últimos 7 dias" icon={Users}/><Metric label="Espaços para aprovar" value={home.waiting.length} icon={Waves}/><Metric label="Reservas com problema" value={home.problemBookings} note="Pagamento ou conversa sinalizada" icon={CircleAlert}/><Metric label="Indicações a pagar" value={cents(home.referralsToPay)} note={data.referrals === null ? 'Programa ainda não ativado' : `${totals.toPayCount} por Pix`} icon={Gift} accent/></div>
       <Section title="Precisa de você agora" note={home.pendingCount ? `${home.pendingCount} ${home.pendingCount === 1 ? 'item' : 'itens'}. Avisos informativos ficam no sino.` : undefined}>
         {home.pendingCount ? <ul className="divide-y divide-gray-100 border-t border-gray-100">

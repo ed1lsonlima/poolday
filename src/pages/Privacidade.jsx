@@ -26,7 +26,12 @@ export default function Privacidade() {
       <h2>7. Contagem de visitas</h2>
       <p>Para entender como o site é usado, o PoolDay conta as páginas visitadas. Guardamos um número aleatório criado no seu navegador, a página aberta, o site de onde você veio (como Instagram ou Google), o tipo de aparelho e a cidade aproximada informada pelo nosso provedor de hospedagem. Não guardamos seu endereço IP. Se você estiver logado, a visita fica ligada à sua conta, e só a administração do PoolDay vê essas informações. Se o seu navegador pedir para não ser rastreado, as visitas não são contadas.</p>
 
-      <h2>8. Alterações nesta política</h2>
+      <h2>8. Documentos da verificação de anfitriões</h2>
+      <p>Para verificar a identidade do Anfitrião, pedimos foto do documento (frente e verso), uma selfie com o documento, um vídeo do espaço e a chave Pix. Esses arquivos ficam em uma pasta privada, não aparecem para clientes nem em nenhuma página pública e só podem ser abertos pela administração do PoolDay, com registro de cada acesso. Eles são usados apenas para confirmar a identidade e prevenir fraudes. O Anfitrião pode pedir a exclusão desses arquivos pelos canais de suporte; podemos manter o registro de que a verificação foi feita.</p>
+      <h2>9. Lista de espera</h2>
+      <p>Enquanto as reservas não estão abertas, quem deixa nome, WhatsApp e cidade na lista de espera recebe apenas o aviso de abertura do PoolDay. Você pode pedir para sair da lista pelos canais de suporte.</p>
+
+      <h2>10. Alterações nesta política</h2>
       <p>Esta política pode ser atualizada periodicamente. A versão mais recente estará sempre disponível nesta página.</p>
     </LegalLayout>
   )
