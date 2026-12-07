@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import {
   Search, MapPin, Shield, Star, ChevronRight,
   CreditCard, CheckCircle, DollarSign, Users,
-  Calendar, ChevronDown, FileText
+  Calendar, ChevronDown, FileText, Gift, Link2, Send, BadgeCheck
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useClientesAbertos } from '../lib/clientesAbertos'
@@ -29,6 +29,7 @@ const EXEMPLOS = [
   { nome: 'Chácara com piscina', bairro: 'Ipioca', pessoas: 30, img: 'photo-1623452748314-b8ed29aa4e92' },
   { nome: 'Piscina com vista', bairro: 'Pajuçara', pessoas: 12, img: 'photo-1575429198097-0414ec08e8cd' },
   { nome: 'Chácara no meio do verde', bairro: 'Garça Torta', pessoas: 40, img: 'photo-1542300058-69b66c786d6e' },
+  { nome: 'Piscina entre palmeiras', bairro: 'Cruz das Almas', pessoas: 18, img: 'photo-1612896018599-3ba9e85cb147' },
 ]
 
 const VANTAGENS = [
@@ -118,10 +119,10 @@ function PropertyCardSkeleton() {
 
 function ExemploCard({ ex }) {
   return (
-    <div className="snap-start shrink-0 w-[72%] sm:w-[44%]">
+    <div className="min-w-0">
       <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100">
         <img src={foto(ex.img, 600)} alt={`Foto ilustrativa: ${ex.nome}`} loading="lazy" className="w-full h-full object-cover" />
-        <span className="absolute top-2.5 left-2.5 bg-white/95 text-gray-700 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">Exemplo</span>
+        <span className="absolute bottom-2 left-2 bg-black/45 text-white text-[10px] font-medium px-2 py-0.5 rounded-full">Foto ilustrativa</span>
       </div>
       <p className="mt-2.5 font-semibold text-gray-800 text-sm truncate">{ex.nome}</p>
       <p className="text-gray-500 text-xs">{ex.bairro} · Maceió</p>
@@ -351,13 +352,12 @@ export default function Home() {
           ) : featured.length === 0 ? (
             <>
               <Reveal>
-                <h2 className="text-2xl font-extrabold text-gray-800">Piscinas para curtir em Maceió</h2>
-                <p className="text-gray-500 text-sm mt-1 mb-5">Exemplos do tipo de espaço que vai estar no PoolDay. Fotos ilustrativas.</p>
+                <h2 className="text-2xl font-extrabold text-gray-800">Piscinas e chácaras em Maceió</h2>
+                <p className="text-gray-500 text-sm mt-1 mb-5">O tipo de espaço que você encontra no PoolDay.</p>
               </Reveal>
-              <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 scrollbar-hide">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-6">
                 {EXEMPLOS.map(ex => <ExemploCard key={ex.nome} ex={ex} />)}
               </div>
-              <p className="text-gray-400 text-xs mt-4">Os espaços reais aparecem aqui assim que forem aprovados.</p>
             </>
           ) : (
             <>
@@ -384,7 +384,39 @@ export default function Home() {
         </div>
       </section>
 
-      <div className="bg-orange-50 border-y border-orange-100 px-4 py-3 text-center text-sm text-orange-900">Conhece um dono de piscina ou chácara? Ganhe R$ 30 quando o espaço dele for aprovado. <Link to="/indique" className="font-semibold underline">Saiba como</Link></div>
+      {/* Programa de indicação */}
+      <section className="px-4 py-12">
+        <Reveal>
+          <div className="max-w-3xl mx-auto rounded-3xl bg-orange-50 border border-orange-100 p-6 sm:p-8">
+            <div className="flex items-start gap-4">
+              <span className="w-12 h-12 rounded-2xl bg-orange-500 text-white flex items-center justify-center shrink-0"><Gift size={24} /></span>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-orange-700">Programa de indicação</p>
+                <h2 className="text-2xl font-extrabold text-gray-900 leading-tight mt-0.5">Indique um dono de piscina e ganhe R$ 30 no Pix</h2>
+                <p className="text-gray-600 text-sm mt-1">Conhece alguém que tem piscina ou chácara? Mande seu link. Quando o espaço dele for aprovado no PoolDay, você recebe.</p>
+              </div>
+            </div>
+            <ol className="grid sm:grid-cols-3 gap-3 mt-6">
+              {[
+                { icon: Link2, t: 'Pegue seu link', d: 'É grátis, só entrar na sua conta.' },
+                { icon: Send, t: 'Mande pro dono', d: 'Ele cadastra o espaço pelo seu link.' },
+                { icon: BadgeCheck, t: 'Receba R$ 30', d: 'Quando o espaço for aprovado.' },
+              ].map(({ icon: Icon, t, d }, i) => (
+                <li key={t} className="flex items-start gap-3 bg-white rounded-2xl p-4 border border-orange-100">
+                  <span className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0"><Icon size={18} /></span>
+                  <span>
+                    <span className="block font-bold text-gray-800 text-sm">{i + 1}. {t}</span>
+                    <span className="block text-gray-500 text-xs mt-0.5">{d}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <Link to="/indique" className="mt-6 inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold px-6 py-3 rounded-2xl transition-colors">
+              Quero indicar <ChevronRight size={18} />
+            </Link>
+          </div>
+        </Reveal>
+      </section>
       <section className="relative overflow-hidden bg-gradient-to-br from-primary-600 to-blue-400 py-14 px-4">
         <div className="absolute -top-24 -right-24 w-72 h-72 bg-white/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative max-w-xl mx-auto text-white">

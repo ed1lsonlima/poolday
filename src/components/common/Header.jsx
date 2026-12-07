@@ -132,14 +132,14 @@ export default function Header() {
           )}
         </div>
 
-        <nav className="hidden md:flex items-center gap-6">
-          <Link to="/explorar" className="text-gray-600 hover:text-primary-500 font-medium transition-colors">Explorar</Link>
-          {profile?.role === 'host' && (
-            <Link to="/anfitriao" className="text-gray-600 hover:text-primary-500 font-medium transition-colors">Meu Painel</Link>
-          )}
-        </nav>
-
         <div className="flex items-center gap-3">
+          {/* Atalhos ficam à direita, junto do menu (no celular estão dentro do menu) */}
+          <nav className="hidden md:flex items-center gap-5 mr-2 text-sm">
+            <Link to="/explorar" className="text-gray-600 hover:text-primary-500 font-semibold transition-colors">Explorar</Link>
+            {profile?.role === 'host' && (
+              <Link to="/anfitriao" className="text-gray-600 hover:text-primary-500 font-semibold transition-colors">Meu Painel</Link>
+            )}
+          </nav>
           {user && (
             <div className="relative">
               <button onClick={toggleNotifs} className="relative flex items-center justify-center w-10 h-10 rounded-full border border-gray-200 hover:shadow-md transition-all" aria-label="Notificações" aria-expanded={notifOpen}>
