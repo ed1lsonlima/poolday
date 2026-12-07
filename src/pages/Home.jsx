@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
-  Search, MapPin, Waves, Shield, Star, ChevronRight,
-  CreditCard, CheckCircle, DollarSign,
+  Search, MapPin, Shield, Star, ChevronRight,
+  CreditCard, CheckCircle, DollarSign, Users,
   Calendar, ChevronDown, FileText
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -12,21 +12,37 @@ import PropertyCard from '../components/common/PropertyCard'
 import DatePicker from '../components/common/DatePicker'
 import { withReviewAuthors } from '../lib/publicProfiles'
 
+// Fotos gratuitas do Unsplash (mesmo banco de imagens já usado nos cartões do site).
+const foto = (id, w = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`
+const FOTO_TOPO = 'photo-1760067537640-6ffab10b27d2'
+
 const CATEGORIES = [
-  { id: 'pool',      label: 'Piscina',             emoji: '🏊' },
-  { id: 'chacara',   label: 'Chácara',             emoji: '🌿' },
+  { id: 'pool',    label: 'Piscina', desc: 'Day use com a turma', img: 'photo-1760067537255-64d36262cb0a' },
+  { id: 'chacara', label: 'Chácara', desc: 'Espaço, verde e churrasco', img: 'photo-1742818737141-c60cb17fa947' },
+]
+
+// Exemplos ilustrativos: aparecem só enquanto não há nenhum espaço real aprovado.
+// Ficam marcados como "Exemplo" e não levam para reserva.
+const EXEMPLOS = [
+  { nome: 'Casa com piscina e cascata', bairro: 'Jatiúca', pessoas: 20, img: 'photo-1760067537204-fe9b55b2f1b0' },
+  { nome: 'Área de lazer com deck', bairro: 'Ponta Verde', pessoas: 15, img: 'photo-1656038339732-89cfc55bc6b7' },
+  { nome: 'Chácara com piscina', bairro: 'Ipioca', pessoas: 30, img: 'photo-1623452748314-b8ed29aa4e92' },
+  { nome: 'Piscina com vista', bairro: 'Pajuçara', pessoas: 12, img: 'photo-1575429198097-0414ec08e8cd' },
+  { nome: 'Chácara no meio do verde', bairro: 'Garça Torta', pessoas: 40, img: 'photo-1542300058-69b66c786d6e' },
+]
+
+const VANTAGENS = [
+  { icon: CreditCard, title: 'Pagamento seguro', desc: 'Você paga pelo Mercado Pago, com Pix ou cartão.' },
+  { icon: Shield, title: 'Data garantida', desc: 'A data fica travada assim que o pagamento é confirmado.' },
+  { icon: FileText, title: 'Tudo claro antes de pagar', desc: 'Você vê o valor total, as regras e o que está incluído.' },
 ]
 
 const FAQS = [
-  { q: 'Como funciona a reserva?', a: 'Busque o espaço ideal, escolha a data e finalize o pagamento da diária pelo site. Respeite a capacidade máxima informada pelo anfitrião.' },
-  { q: 'O que está incluído na reserva?', a: 'Cada anfitrião define o que está incluído no espaço. Veja as comodidades na página do espaço antes de reservar.' },
-  { q: 'Quantas pessoas posso levar?', a: 'Cada espaço tem uma capacidade máxima definida pelo anfitrião. Você pode verificar isso na página do espaço.' },
-  { q: 'Terei acesso a banheiro?', a: 'Isso depende de cada espaço. Verifique a descrição e as comodidades listadas na página do espaço.' },
-  { q: 'O anfitrião estará presente durante a reserva?', a: 'Depende do anfitrião. Você pode verificar isso nas instruções de check-in ou perguntar diretamente ao anfitrião.' },
-  { q: 'O que acontece se o tempo estiver ruim?', a: 'Reservas pagas não têm cancelamento nem reembolso, inclusive por chuva. Confira a previsão do tempo antes de reservar.' },
-  { q: 'Posso levar comida e bebida?', a: 'Sim, na maioria dos espaços. Mas verifique as regras da casa de cada anfitrião antes da reserva.' },
-  { q: 'Posso fazer uma festa ou evento?', a: 'Muitos espaços permitem. Verifique as regras do espaço específico e entre em contato com o anfitrião se tiver dúvidas.' },
-  { q: 'Como os anfitriões recebem o pagamento?', a: 'O pagamento é processado com segurança pelo Mercado Pago. Os anfitriões recebem automaticamente após a confirmação da reserva.' },
+  { q: 'Como funciona a reserva?', a: 'Busque o espaço ideal, escolha a data e pague a diária pelo site. A data fica garantida assim que o pagamento é confirmado.' },
+  { q: 'O que está incluído na reserva?', a: 'Cada anfitrião define o que está incluído. Veja as comodidades e as regras na página do espaço antes de reservar.' },
+  { q: 'Quantas pessoas posso levar?', a: 'Cada espaço tem uma capacidade máxima definida pelo anfitrião, informada na página do espaço.' },
+  { q: 'E se chover?', a: 'A reserva continua valendo. Veja na página do espaço se ele tem área coberta e confira a previsão do tempo antes de reservar.' },
+  { q: 'Posso cancelar e receber o dinheiro de volta?', a: 'Não. Reservas pagas não têm cancelamento nem reembolso. Por isso, confira a data e as regras antes de pagar.' },
 ]
 
 const SPACE_TYPES = [
@@ -34,85 +50,6 @@ const SPACE_TYPES = [
   { id: 'pool',       label: 'Piscina',              emoji: '🏊' },
   { id: 'chacara',    label: 'Chácara',              emoji: '🌿' },
 ]
-
-/* ── Bolhas que sobem do fundo ───────────────────────────── */
-const RISING_BUBBLES = [
-  { size: 18, left: '6%',  duration: 13, delay: -2,  opacity: 0.35, drift: '10px' },
-  { size: 34, left: '16%', duration: 18, delay: -9,  opacity: 0.25, drift: '-18px' },
-  { size: 12, left: '27%', duration: 10, delay: -4,  opacity: 0.45, drift: '8px' },
-  { size: 46, left: '38%', duration: 22, delay: -14, opacity: 0.18, drift: '-14px' },
-  { size: 20, left: '50%', duration: 15, delay: -6,  opacity: 0.35, drift: '16px' },
-  { size: 60, left: '62%', duration: 25, delay: -18, opacity: 0.15, drift: '-22px' },
-  { size: 15, left: '73%', duration: 11, delay: -1,  opacity: 0.4,  drift: '12px' },
-  { size: 30, left: '83%', duration: 17, delay: -10, opacity: 0.28, drift: '-10px' },
-  { size: 22, left: '92%', duration: 14, delay: -7,  opacity: 0.3,  drift: '14px' },
-]
-
-/* ── Bolhas espalhadas por todo o hero, vagando sem rumo ───
-   Quase transparentes (0.04–0.15). O brilho pulsa fora de fase
-   com o movimento, então nenhuma bolha repete a mesma trajetória. */
-const FLOATING_BUBBLES = [
-  // topo
-  { size: 10, top: '6%',  left: '8%',  duration: 14, delay: -3,  opacity: 0.10, dx: '16px',  dy: '-22px' },
-  { size: 22, top: '11%', left: '22%', duration: 19, delay: -8,  opacity: 0.07, dx: '-20px', dy: '18px'  },
-  { size: 7,  top: '5%',  left: '38%', duration: 12, delay: -5,  opacity: 0.14, dx: '12px',  dy: '20px'  },
-  { size: 34, top: '9%',  left: '54%', duration: 24, delay: -12, opacity: 0.05, dx: '-14px', dy: '-26px' },
-  { size: 13, top: '16%', left: '69%', duration: 16, delay: -2,  opacity: 0.11, dx: '22px',  dy: '14px'  },
-  { size: 18, top: '7%',  left: '86%', duration: 21, delay: -14, opacity: 0.08, dx: '-18px', dy: '24px'  },
-  { size: 9,  top: '20%', left: '94%', duration: 13, delay: -6,  opacity: 0.12, dx: '-12px', dy: '-16px' },
-  { size: 26, top: '23%', left: '4%',  duration: 22, delay: -10, opacity: 0.06, dx: '18px',  dy: '20px'  },
-  // meio
-  { size: 12, top: '34%', left: '15%', duration: 15, delay: -4,  opacity: 0.11, dx: '-16px', dy: '22px'  },
-  { size: 40, top: '30%', left: '33%', duration: 26, delay: -16, opacity: 0.04, dx: '20px',  dy: '-18px' },
-  { size: 8,  top: '41%', left: '48%', duration: 11, delay: -7,  opacity: 0.13, dx: '14px',  dy: '18px'  },
-  { size: 20, top: '37%', left: '63%', duration: 20, delay: -11, opacity: 0.07, dx: '-22px', dy: '-20px' },
-  { size: 15, top: '46%', left: '79%', duration: 17, delay: -1,  opacity: 0.10, dx: '16px',  dy: '24px'  },
-  { size: 30, top: '52%', left: '90%', duration: 23, delay: -13, opacity: 0.05, dx: '-16px', dy: '-22px' },
-  { size: 11, top: '55%', left: '9%',  duration: 14, delay: -9,  opacity: 0.12, dx: '20px',  dy: '-18px' },
-  { size: 24, top: '49%', left: '26%', duration: 25, delay: -18, opacity: 0.06, dx: '-18px', dy: '16px'  },
-  { size: 6,  top: '58%', left: '43%', duration: 10, delay: -3,  opacity: 0.15, dx: '12px',  dy: '-14px' },
-  { size: 17, top: '61%', left: '58%', duration: 18, delay: -15, opacity: 0.09, dx: '-20px', dy: '20px'  },
-  // base
-  { size: 13, top: '68%', left: '73%', duration: 16, delay: -5,  opacity: 0.11, dx: '18px',  dy: '16px'  },
-  { size: 36, top: '72%', left: '12%', duration: 27, delay: -20, opacity: 0.04, dx: '-14px', dy: '-24px' },
-  { size: 9,  top: '78%', left: '36%', duration: 12, delay: -8,  opacity: 0.13, dx: '16px',  dy: '18px'  },
-  { size: 21, top: '83%', left: '52%', duration: 21, delay: -2,  opacity: 0.07, dx: '-20px', dy: '-16px' },
-  { size: 14, top: '75%', left: '85%', duration: 15, delay: -11, opacity: 0.10, dx: '14px',  dy: '22px'  },
-  { size: 28, top: '88%', left: '66%', duration: 24, delay: -17, opacity: 0.05, dx: '-16px', dy: '-20px' },
-  { size: 8,  top: '92%', left: '20%', duration: 13, delay: -6,  opacity: 0.13, dx: '18px',  dy: '-16px' },
-]
-
-function HeroBubbles() {
-  return (
-    <div className="hero-bubbles" aria-hidden="true">
-      {FLOATING_BUBBLES.map((b, i) => (
-        <span
-          key={`f${i}`}
-          className="bubble-float"
-          style={{
-            width: b.size, height: b.size, top: b.top, left: b.left,
-            animationDuration: `${b.duration}s, ${b.duration * 0.66}s`,
-            animationDelay: `${b.delay}s, ${b.delay * 0.5}s`,
-            '--bubble-opacity': b.opacity,
-            '--dx': b.dx,
-            '--dy': b.dy,
-          }}
-        />
-      ))}
-      {RISING_BUBBLES.map((b, i) => (
-        <span
-          key={`r${i}`}
-          className="bubble"
-          style={{
-            width: b.size, height: b.size, left: b.left,
-            animationDuration: `${b.duration}s`, animationDelay: `${b.delay}s`,
-            '--bubble-opacity': b.opacity, '--bubble-drift': b.drift,
-          }}
-        />
-      ))}
-    </div>
-  )
-}
 
 /* Revela o bloco quando ele entra na tela. Observa uma vez e desliga —
    sem listener de scroll, sem custo depois que apareceu. */
@@ -148,7 +85,7 @@ function Reveal({ children, delay = 0, className = '' }) {
 function FaqItem({ q, a }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className={`border rounded-2xl overflow-hidden transition-colors duration-200 ${open ? 'border-primary-200 bg-primary-50/30' : 'border-gray-200'}`}>
+    <div className={`border rounded-2xl overflow-hidden transition-colors duration-200 ${open ? 'border-primary-200 bg-primary-50/30' : 'border-gray-200 bg-white'}`}>
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -175,6 +112,20 @@ function PropertyCardSkeleton() {
         <div className="skeleton h-3 w-1/2 rounded-md" />
         <div className="skeleton h-5 w-1/3 rounded-md mt-3" />
       </div>
+    </div>
+  )
+}
+
+function ExemploCard({ ex }) {
+  return (
+    <div className="snap-start shrink-0 w-[72%] sm:w-[44%]">
+      <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-gray-100">
+        <img src={foto(ex.img, 600)} alt={`Foto ilustrativa: ${ex.nome}`} loading="lazy" className="w-full h-full object-cover" />
+        <span className="absolute top-2.5 left-2.5 bg-white/95 text-gray-700 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-sm">Exemplo</span>
+      </div>
+      <p className="mt-2.5 font-semibold text-gray-800 text-sm truncate">{ex.nome}</p>
+      <p className="text-gray-500 text-xs">{ex.bairro} · Maceió</p>
+      <p className="text-gray-500 text-xs flex items-center gap-1 mt-0.5"><Users size={12} /> Até {ex.pessoas} pessoas</p>
     </div>
   )
 }
@@ -239,164 +190,188 @@ export default function Home() {
     navigate(`/explorar?${params.toString()}`)
   }
 
+  const fechado = clientesAbertos === false
 
   return (
     <div className="min-h-screen bg-white">
 
-      <section className="relative bg-gradient-to-br from-primary-600 via-primary-500 to-blue-400 pt-14 pb-20 px-4">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute -top-20 -right-20 w-80 h-80 bg-white/10 rounded-full blur-3xl" />
-          <div className="absolute -bottom-16 -left-16 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
-          <HeroBubbles />
-        </div>
+      {/* Topo com foto */}
+      <section className="relative pt-14 pb-16 px-4 overflow-hidden">
+        <img
+          src={foto(FOTO_TOPO, 1600)}
+          alt=""
+          fetchpriority="high"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-primary-900/70 via-primary-800/45 to-primary-900/75" />
 
         <div className="relative max-w-xl mx-auto text-center">
-          <h1 className="text-4xl font-extrabold text-white leading-tight mb-3">
+          <h1 className="text-4xl font-extrabold text-white leading-tight mb-3 drop-shadow">
             Encontre a piscina perfeita<br/>para o seu dia
           </h1>
-          <p className="text-white/80 text-base mb-8">
-            Reserve por diária, com segurança e sem complicação.
+          <p className="text-white/90 text-base mb-8 drop-shadow">
+            {fechado
+              ? 'Piscinas e chácaras por diária, perto de você.'
+              : 'Reserve por diária, com segurança e sem complicação.'}
           </p>
 
-          <form onSubmit={handleSearch} className="bg-white/95 backdrop-blur rounded-3xl shadow-[0_20px_60px_-15px_rgba(11,63,114,0.45)] ring-1 ring-white/40 text-left">
-            <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100 rounded-t-3xl transition-colors focus-within:bg-primary-50/40">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl flex items-center justify-center shrink-0">
-                <MapPin size={18} className="text-primary-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <label htmlFor="home-city" className="text-xs font-bold text-gray-400 uppercase tracking-wide">Qual cidade?</label>
-                <input
-                  id="home-city"
-                  autoComplete="address-level2"
-                  className="w-full text-base text-gray-800 outline-none mt-0.5 placeholder:text-gray-400 placeholder:font-normal bg-transparent"
-                  placeholder="Digite a cidade"
-                  value={city}
-                  onChange={e => setCity(e.target.value)}
-                />
-              </div>
-              <Search size={18} className="text-gray-300 shrink-0" />
+          {clientesAbertos === null ? (
+            <div className="skeleton h-72 w-full rounded-3xl opacity-60" />
+          ) : fechado ? (
+            <div className="shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] rounded-2xl">
+              <ListaEspera />
             </div>
+          ) : (
+            <form onSubmit={handleSearch} className="bg-white/95 backdrop-blur rounded-3xl shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] ring-1 ring-white/40 text-left">
+              <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100 rounded-t-3xl transition-colors focus-within:bg-primary-50/40">
+                <div className="w-10 h-10 bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl flex items-center justify-center shrink-0">
+                  <MapPin size={18} className="text-primary-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <label htmlFor="home-city" className="text-xs font-bold text-gray-400 uppercase tracking-wide">Qual cidade?</label>
+                  <input
+                    id="home-city"
+                    autoComplete="address-level2"
+                    className="w-full text-base text-gray-800 outline-none mt-0.5 placeholder:text-gray-400 placeholder:font-normal bg-transparent"
+                    placeholder="Digite a cidade"
+                    value={city}
+                    onChange={e => setCity(e.target.value)}
+                  />
+                </div>
+                <Search size={18} className="text-gray-300 shrink-0" />
+              </div>
 
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setTypeOpen(!typeOpen)}
-                aria-expanded={typeOpen}
-                aria-haspopup="listbox"
-                className="w-full flex items-center gap-3 px-5 py-4 border-b border-gray-100 hover:bg-primary-50/40 transition-colors"
-              >
-                <div className="w-10 h-10 bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl flex items-center justify-center shrink-0 text-lg">
-                  {SPACE_TYPES[typeIdx].emoji}
-                </div>
-                <div className="flex-1 text-left min-w-0">
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide">Tipo de espaço</p>
-                  <p className="text-base text-gray-800 mt-0.5 font-medium">{SPACE_TYPES[typeIdx].label}</p>
-                </div>
-                <ChevronDown size={16} className={`text-gray-400 transition-transform duration-200 shrink-0 ${typeOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {typeOpen && (
-                <div role="listbox" className="dropdown-panel relative z-10 bg-white border-y border-gray-100 px-3 py-3">
-                  <p className="px-2 pb-2 text-xs font-bold text-gray-400 uppercase tracking-wide">Selecione o tipo de espaço</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {SPACE_TYPES.map((t, i) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        role="option"
-                        aria-selected={typeIdx === i}
-                        onClick={() => { setTypeIdx(i); setTypeOpen(false) }}
-                        className={`w-full flex items-center gap-3 text-left px-3 py-3 rounded-xl text-sm transition-colors ${typeIdx === i ? 'bg-primary-50 text-primary-600 font-semibold ring-1 ring-primary-100' : 'text-gray-700 bg-gray-50 hover:bg-gray-100'}`}
-                      >
-                        <span className="text-lg">{t.emoji}</span>
-                        <span className="flex-1">{t.label}</span>
-                        {typeIdx === i && <CheckCircle size={15} className="text-primary-500 shrink-0" />}
-                      </button>
-                    ))}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setTypeOpen(!typeOpen)}
+                  aria-expanded={typeOpen}
+                  aria-haspopup="listbox"
+                  className="w-full flex items-center gap-3 px-5 py-4 border-b border-gray-100 hover:bg-primary-50/40 transition-colors"
+                >
+                  <div className="w-10 h-10 bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl flex items-center justify-center shrink-0 text-lg">
+                    {SPACE_TYPES[typeIdx].emoji}
                   </div>
-                </div>
-              )}
-            </div>
+                  <div className="flex-1 text-left min-w-0">
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide">Tipo de espaço</p>
+                    <p className="text-base text-gray-800 mt-0.5 font-medium">{SPACE_TYPES[typeIdx].label}</p>
+                  </div>
+                  <ChevronDown size={16} className={`text-gray-400 transition-transform duration-200 shrink-0 ${typeOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {typeOpen && (
+                  <div role="listbox" className="dropdown-panel relative z-10 bg-white border-y border-gray-100 px-3 py-3">
+                    <p className="px-2 pb-2 text-xs font-bold text-gray-400 uppercase tracking-wide">Selecione o tipo de espaço</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {SPACE_TYPES.map((t, i) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          role="option"
+                          aria-selected={typeIdx === i}
+                          onClick={() => { setTypeIdx(i); setTypeOpen(false) }}
+                          className={`w-full flex items-center gap-3 text-left px-3 py-3 rounded-xl text-sm transition-colors ${typeIdx === i ? 'bg-primary-50 text-primary-600 font-semibold ring-1 ring-primary-100' : 'text-gray-700 bg-gray-50 hover:bg-gray-100'}`}
+                        >
+                          <span className="text-lg">{t.emoji}</span>
+                          <span className="flex-1">{t.label}</span>
+                          {typeIdx === i && <CheckCircle size={15} className="text-primary-500 shrink-0" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
 
-            <div className="border-b border-gray-100 px-5 py-3">
-              <p className="block text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Data</p>
-              <DatePicker value={date} onChange={setDate} />
-            </div>
+              <div className="border-b border-gray-100 px-5 py-3">
+                <p className="block text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Data</p>
+                <DatePicker value={date} onChange={setDate} />
+              </div>
 
-            <div className="px-4 py-4 rounded-b-3xl">
-              <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 shadow-lg shadow-primary-500/30 hover:shadow-primary-600/40 transition-shadow">
-                <Search size={18} />
-                <span className="font-bold">Buscar</span>
-              </button>
-            </div>
-          </form>
-
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-white/70 text-xs">
-            <span className="flex items-center gap-1.5"><CreditCard size={13}/> Pagamento 100% seguro</span>
-            <span className="flex items-center gap-1.5"><Shield size={13}/> Reserva garantida</span>
-            <span className="flex items-center gap-1.5"><Calendar size={13}/> Data confirmada na hora</span>
-          </div>
+              <div className="px-4 py-4 rounded-b-3xl">
+                <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 shadow-lg shadow-primary-500/30 hover:shadow-primary-600/40 transition-shadow">
+                  <Search size={18} />
+                  <span className="font-bold">Buscar</span>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </section>
 
-      {clientesAbertos === false && <section className="max-w-3xl mx-auto px-4 -mt-8 relative z-10"><ListaEspera/></section>}
+      {/* Vantagens: uma linha só, como resumo */}
+      <section className="max-w-3xl mx-auto px-4 pt-10 pb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          {VANTAGENS.map(({ icon: Icon, title, desc }, i) => (
+            <Reveal key={title} delay={i * 70}>
+              <div className="flex sm:flex-col items-start gap-3">
+                <span className="w-11 h-11 bg-primary-50 rounded-2xl flex items-center justify-center shrink-0">
+                  <Icon size={22} className="text-primary-500" />
+                </span>
+                <div>
+                  <h3 className="font-bold text-gray-800">{title}</h3>
+                  <p className="text-gray-500 text-sm mt-0.5 leading-relaxed">{desc}</p>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
 
-      <section className="max-w-2xl mx-auto px-4 py-12">
+      {/* Categorias com foto */}
+      <section className="max-w-3xl mx-auto px-4 py-10">
         <Reveal>
-          <div className="text-center mb-8">
-            <h2 className="text-2xl font-extrabold text-gray-800">Explore por categoria</h2>
-            <p className="text-gray-500 mt-1">Encontre o tipo de espaço ideal para o seu evento</p>
-          </div>
+          <h2 className="text-2xl font-extrabold text-gray-800 mb-5">Explore por categoria</h2>
         </Reveal>
         <div className="grid grid-cols-2 gap-4">
           {CATEGORIES.map((cat, i) => (
             <Reveal key={cat.id} delay={i * 60}>
               <button
                 onClick={() => navigate(`/explorar?tipo=${cat.id}`)}
-                className="group w-full flex flex-col items-center justify-center gap-3 p-6 bg-white border-2 border-gray-100 rounded-3xl hover:border-primary-400 hover:bg-primary-50 hover:shadow-lg hover:-translate-y-1 active:scale-[0.97] active:translate-y-0 transition-all duration-200"
+                className="group relative w-full aspect-[4/3] rounded-3xl overflow-hidden text-left active:scale-[0.98] transition-transform"
               >
-                <span className="text-4xl transition-transform duration-200 group-hover:scale-110">{cat.emoji}</span>
-                <span className="font-bold text-gray-700 group-hover:text-primary-600 text-sm">{cat.label}</span>
+                <img src={foto(cat.img, 600)} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+                <span className="absolute left-4 bottom-3 right-4">
+                  <span className="block text-white font-extrabold text-lg leading-tight">{cat.label}</span>
+                  <span className="block text-white/85 text-xs">{cat.desc}</span>
+                </span>
               </button>
             </Reveal>
           ))}
         </div>
       </section>
 
+      {/* Espaços: reais quando existirem; exemplos marcados enquanto não houver nenhum */}
       <section className="bg-gray-50 py-12 px-4">
-        <div className="max-w-2xl mx-auto">
-          <Reveal>
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-2xl font-extrabold text-gray-800">{featured.length ? 'Espaços em destaque' : 'Seja um dos primeiros anfitriões'}</h2>
-                <p className="text-gray-500 text-sm mt-0.5">{featured.length ? 'Confira alguns dos espaços disponíveis' : 'O PoolDay está abrindo novos espaços pelo Brasil'}</p>
-              </div>
-              <Link to="/explorar" className="text-primary-500 text-sm font-semibold hover:underline flex items-center gap-1 group">
-                Ver todos <ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5"/>
-              </Link>
+        <div className="max-w-3xl mx-auto">
+          {loadingFeatured ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <PropertyCardSkeleton />
+              <PropertyCardSkeleton />
             </div>
-          </Reveal>
-
-          <div className="space-y-4">
-            {loadingFeatured ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <PropertyCardSkeleton />
-                <PropertyCardSkeleton />
-              </div>
-            ) : featured.length === 0 ? (
+          ) : featured.length === 0 ? (
+            <>
               <Reveal>
-                <div className="bg-white rounded-3xl border-2 border-dashed border-gray-200 p-6 flex flex-col items-center text-center gap-3">
-                  <div className="w-14 h-14 bg-primary-50 rounded-2xl flex items-center justify-center">
-                    <Waves size={28} className="text-primary-400" />
+                <h2 className="text-2xl font-extrabold text-gray-800">Piscinas para curtir em Maceió</h2>
+                <p className="text-gray-500 text-sm mt-1 mb-5">Exemplos do tipo de espaço que vai estar no PoolDay. Fotos ilustrativas.</p>
+              </Reveal>
+              <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 scrollbar-hide">
+                {EXEMPLOS.map(ex => <ExemploCard key={ex.nome} ex={ex} />)}
+              </div>
+              <p className="text-gray-400 text-xs mt-4">Os espaços reais aparecem aqui assim que forem aprovados.</p>
+            </>
+          ) : (
+            <>
+              <Reveal>
+                <div className="flex items-center justify-between mb-5">
+                  <div>
+                    <h2 className="text-2xl font-extrabold text-gray-800">Espaços em destaque</h2>
+                    <p className="text-gray-500 text-sm mt-0.5">Confira alguns dos espaços disponíveis</p>
                   </div>
-                  <p className="font-semibold text-gray-700">Seu espaço pode aparecer aqui primeiro</p>
-                  <p className="text-gray-500 text-sm">Anuncie gratuitamente e receba 100% do valor nas suas 3 primeiras reservas.</p>
-                  <Link to="/cadastro?role=host" className="btn-primary text-sm px-5 py-2.5 mt-1">
-                    Cadastrar meu espaço
+                  <Link to="/explorar" className="text-primary-500 text-sm font-semibold hover:underline flex items-center gap-1 group">
+                    Ver todos <ChevronRight size={16} className="transition-transform group-hover:translate-x-0.5"/>
                   </Link>
                 </div>
               </Reveal>
-            ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {featured.map((p, i) => (
                   <Reveal key={p.id} delay={i * 70}>
@@ -404,78 +379,8 @@ export default function Home() {
                   </Reveal>
                 ))}
               </div>
-            )}
-          </div>
-
-          <Reveal>
-            <div className="mt-6 text-center">
-              <Link to="/explorar" className="btn-secondary inline-flex items-center gap-2 text-sm">
-                Ver todos os espaços <ChevronRight size={16}/>
-              </Link>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <section className="max-w-2xl mx-auto px-4 py-14">
-        <Reveal>
-          <div className="text-center mb-10">
-            <h2 className="text-2xl font-extrabold text-gray-800">Como funciona</h2>
-            <p className="text-gray-500 mt-1">Em 3 passos simples</p>
-          </div>
-        </Reveal>
-        <div className="space-y-5">
-          {[
-            { icon: <Search size={26} className="text-primary-500"/>, title: 'Encontre', desc: 'Busque piscinas e espaços incríveis na sua cidade com filtros inteligentes.' },
-            { icon: <Calendar size={26} className="text-primary-500"/>, title: 'Reserve', desc: 'Escolha a data e faça sua reserva diária com pagamento seguro.' },
-            { icon: <Waves size={26} className="text-primary-500"/>, title: 'Aproveite', desc: 'Curta seu dia de piscina com amigos e família. Diversão garantida!' },
-          ].map((step, i) => (
-            <Reveal key={i} delay={i * 90}>
-              <div className="flex items-start gap-5 bg-gray-50 rounded-3xl p-5 hover:bg-primary-50/50 transition-colors duration-200">
-                <div className="relative w-14 h-14 bg-primary-100 rounded-2xl flex items-center justify-center shrink-0">
-                  {step.icon}
-                  <span className="absolute -top-1.5 -right-1.5 w-6 h-6 bg-primary-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">
-                    {i + 1}
-                  </span>
-                </div>
-                <div className="pt-1">
-                  <h3 className="font-bold text-gray-800 text-lg">{step.title}</h3>
-                  <p className="text-gray-500 text-sm mt-1 leading-relaxed">{step.desc}</p>
-                </div>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section className="bg-gray-50 py-14 px-4">
-        <div className="max-w-2xl mx-auto">
-          <Reveal>
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-extrabold text-gray-800">Reserve com total segurança</h2>
-              <p className="text-gray-500 mt-1">Sua experiência é protegida do início ao fim</p>
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 gap-4">
-            {[
-              { icon: <CreditCard size={26} className="text-primary-500"/>, title: 'Pagamento 100% seguro', desc: 'Transações protegidas via Mercado Pago' },
-              { icon: <Shield size={26} className="text-primary-500"/>, title: 'Reserva garantida', desc: 'A data fica travada assim que o pagamento é confirmado' },
-              { icon: <FileText size={26} className="text-primary-500"/>, title: 'Regras claras', desc: 'Você vê as regras e o que está incluído antes de pagar' },
-              { icon: <CheckCircle size={26} className="text-primary-500"/>, title: 'Regras claras', desc: 'Você vê o valor total e as regras antes de pagar' },
-            ].map((item, i) => (
-              <Reveal key={i} delay={i * 70}>
-                <div className="bg-white rounded-3xl p-5 flex items-center gap-4 shadow-sm border border-gray-100 hover:shadow-md hover:border-primary-100 transition-all duration-200">
-                  <div className="w-14 h-14 bg-primary-50 rounded-2xl flex items-center justify-center shrink-0">
-                    {item.icon}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-gray-800">{item.title}</h3>
-                    <p className="text-gray-500 text-sm mt-0.5">{item.desc}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -488,7 +393,7 @@ export default function Home() {
               Tem uma piscina?<br/>Anuncie onde tem gente procurando.
             </h2>
             <p className="text-white/80 mb-8 text-base leading-relaxed">
-              Cadastre seu espaço gratuitamente e comece a receber reservas. Você define o preço, os dias disponíveis e o horário de uso da diária.
+              Cadastre seu espaço gratuitamente e receba 100% do valor nas suas 3 primeiras reservas. Você define o preço, os dias disponíveis e o horário de uso da diária.
             </p>
             <Link
               to="/cadastro?role=host"
@@ -502,7 +407,7 @@ export default function Home() {
             {[
               { icon: <DollarSign size={22}/>, title: 'Seu anúncio, suas regras', desc: 'Você controla o preço, as datas e as regras do seu espaço.' },
               { icon: <Calendar size={22}/>, title: 'Você define o horário', desc: 'Informe o início e o fim da diária para o cliente.' },
-              { icon: <Shield size={22}/>, title: 'Pagamento seguro', desc: 'Receba diretamente na sua conta com segurança.' },
+              { icon: <Shield size={22}/>, title: 'Recebe direto na sua conta', desc: 'O pagamento cai na sua conta do Mercado Pago.' },
             ].map((item, i) => (
               <Reveal key={i} delay={i * 80}>
                 <div className="flex items-center gap-4 bg-white/15 hover:bg-white/25 rounded-2xl px-4 py-3.5 transition-colors duration-200">
@@ -568,14 +473,11 @@ export default function Home() {
       <section className="bg-gray-50 py-14 px-4">
         <div className="max-w-2xl mx-auto">
           <Reveal>
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-extrabold text-gray-800">Perguntas Frequentes</h2>
-              <p className="text-gray-500 mt-1 text-sm">Tudo o que você precisa saber sobre reservas de espaços no PoolDay.</p>
-            </div>
+            <h2 className="text-2xl font-extrabold text-gray-800 mb-6">Perguntas frequentes</h2>
           </Reveal>
           <div className="space-y-3">
             {FAQS.map((faq, i) => (
-              <Reveal key={i} delay={Math.min(i, 4) * 50}>
+              <Reveal key={i} delay={i * 50}>
                 <FaqItem {...faq} />
               </Reveal>
             ))}
