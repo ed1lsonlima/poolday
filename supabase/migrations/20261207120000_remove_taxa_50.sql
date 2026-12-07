@@ -1,0 +1,87 @@
+-- Remove a taxa de serviço de R$ 50 cobrada do hóspede nas 3 primeiras reservas de cada anfitrião.
+-- A promoção continua: nessas 3 reservas a comissão do anfitrião é 0%; depois, 15% da diária.
+-- O hóspede passa a pagar só a diária anunciada. Não altera reservas já existentes.
+
+create or replace function public.create_booking_hold_v2(p_property_id uuid, p_client_id uuid, p_date date, p_guests integer, p_expected_total numeric)
+ returns table(booking_id uuid, hold_expires_at timestamp with time zone)
+ language plpgsql
+ set search_path to ''
+as $function$
+declare
+  v_hold record;
+  v_booking public.bookings%rowtype;
+  v_promo_count integer;
+  v_promo boolean;
+  v_listed numeric(10,2);
+  v_total numeric(10,2);
+  v_fee numeric(10,2);
+  v_first numeric(10,2);
+begin
+  perform pg_advisory_xact_lock(hashtextextended(p_client_id::text||':datas-presas',0));
+  if (select count(*) from public.bookings x where x.client_id=p_client_id and x.status='pending'
+      and x.payment_state='awaiting_first_payment' and x.hold_expires_at>now()) >= 2 then
+    raise exception 'LIMITE_DATAS_PRESAS';
+  end if;
+  if exists(select 1 from public.properties p join public.host_verifications v on v.host_id=p.host_id join public.profiles h on h.id=p.host_id
+      where p.id=p_property_id and v.due_at<=now() and not h.verified) then
+    raise exception 'VERIFICACAO_PENDENTE';
+  end if;
+
+  select * into v_hold from public.create_booking_hold(p_property_id,p_client_id,p_date,p_guests);
+  select * into v_booking from public.bookings where id=v_hold.booking_id for update;
+  perform pg_advisory_xact_lock(hashtextextended(v_booking.host_id::text||':promocao',0));
+
+  select count(*) into v_promo_count from public.bookings x
+  where x.host_id=v_booking.host_id and x.id<>v_booking.id and x.promotion_applied
+    and (x.status in ('confirmed','completed') or
+      (x.status='pending' and ((x.payment_state='awaiting_first_payment' and x.hold_expires_at>now())
+        or x.payment_state in ('deposit_paid','awaiting_balance','fully_paid','refund_pending'))));
+
+  v_promo := v_promo_count < 3;
+  v_listed := round(v_booking.total_amount,2);
+  v_fee := case when v_promo then 0.00 else round(v_listed*0.15,2) end;
+  v_total := v_listed;
+  if p_expected_total is null or round(p_expected_total,2) <> v_total then
+    raise exception 'PRECO_ALTERADO';
+  end if;
+  v_first := case when v_booking.payment_plan='deposit' then round(v_total/2,2) else v_total end;
+
+  update public.bookings set
+    pricing_version=2,
+    guest_service_fee=0,
+    total_amount=v_total,
+    platform_fee=v_fee,
+    host_amount=v_listed-v_fee,
+    fee_rate=case when v_promo then 0 else 0.15 end,
+    promotion_applied=v_promo,
+    first_payment_amount=v_first,
+    balance_amount=v_total-v_first,
+    payment_expires_at=v_booking.hold_expires_at
+  where id=v_booking.id;
+  return query select v_hold.booking_id,v_hold.hold_expires_at;
+end;
+$function$;
+
+create or replace function public.quote_booking_v2(p_property_id uuid)
+ returns table(listed_price numeric, guest_service_fee numeric, total_amount numeric, promotion_applied boolean)
+ language plpgsql
+ set search_path to ''
+as $function$
+declare
+  v_property public.properties%rowtype;
+  v_promo_count integer;
+  v_price numeric(10,2);
+  v_promo boolean;
+begin
+  select * into v_property from public.properties where id=p_property_id and is_active and moderation_status='approved';
+  if not found then raise exception 'ESPACO_INDISPONIVEL'; end if;
+  select count(*) into v_promo_count from public.bookings x
+  where x.host_id=v_property.host_id and x.promotion_applied
+    and (x.status in ('confirmed','completed') or
+      (x.status='pending' and ((x.payment_state='awaiting_first_payment' and x.hold_expires_at>now())
+        or x.payment_state in ('deposit_paid','awaiting_balance','fully_paid','refund_pending'))));
+  v_promo := v_promo_count < 3;
+  v_price := round(coalesce(v_property.price_per_day,v_property.price_per_hour)::numeric,2);
+  return query select v_price,0.00::numeric,v_price,v_promo;
+end;
+$function$;
