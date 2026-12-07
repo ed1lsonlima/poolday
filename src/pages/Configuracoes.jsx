@@ -129,7 +129,6 @@ export default function Configuracoes() {
           </div>
           <SettingsLink to="/perfil" icon={<User size={16} />} label="Ver meu perfil" />
           {profile?.role === 'host' && <SettingsLink to="/anfitriao" icon={<LayoutDashboard size={16} />} label="Abrir painel do anfitrião" />}
-          {isAdmin && <SettingsLink to="/admin" icon={<LayoutDashboard size={16} />} label="Abrir administração PoolDay" />}
         </section>
 
         <section className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-7 mb-6">

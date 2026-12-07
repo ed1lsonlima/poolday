@@ -11,7 +11,6 @@ import ReferralCapture from './components/referral/ReferralCapture'
 import { SITE_URL } from './lib/site'
 
 const Home = lazy(() => import('./pages/Home'))
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Explore = lazy(() => import('./pages/Explore'))
 const Register = lazy(() => import('./pages/Register'))
 const Login = lazy(() => import('./pages/Login'))
@@ -37,9 +36,14 @@ const ReferralLink = lazy(() => import('./pages/ReferralLink'))
 const Indique = lazy(() => import('./pages/Indique'))
 const IndiquePainel = lazy(() => import('./pages/IndiquePainel'))
 const IndiqueRegras = lazy(() => import('./pages/IndiqueRegras'))
-const PainelDono = lazy(() => import('./painel/PainelApp'))
 // Pré-visualização com dados fictícios, só no ambiente local (nunca vai para produção).
 const DevPreview = import.meta.env.DEV ? lazy(() => import('./dev/DevPreview')) : null
+
+// O Adm e o painel do dono agora ficam em /dono, com login próprio, fora do site.
+function IrParaAreaDoDono({ destino }) {
+  useEffect(() => { window.location.replace(destino + window.location.search) }, [destino])
+  return null
+}
 
 const META = {
   '/': ['PoolDay — Alugue Piscinas e Espaços de Lazer por Diária', 'Reserve piscinas, chácaras e espaços de lazer por diária com pagamento seguro.'],
@@ -130,8 +134,8 @@ export default function App() {
         <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="/" element={<Layout><Home /></Layout>} />
-          <Route path="/admin" element={<ProtectedRoute><Layout noFooter><AdminDashboard /></Layout></ProtectedRoute>} />
-          <Route path="/painel" element={<ProtectedRoute><Layout noFooter><PainelDono /></Layout></ProtectedRoute>} />
+          <Route path="/admin" element={<IrParaAreaDoDono destino="/dono/adm" />} />
+          <Route path="/painel" element={<IrParaAreaDoDono destino="/dono" />} />
           <Route path="/explorar" element={<Layout><Explore /></Layout>} />
           <Route path="/espaco/:id" element={<Layout noFooter><PropertyDetail /></Layout>} />
           <Route path="/anfitriao/:id/perfil" element={<Layout><HostProfile /></Layout>} />

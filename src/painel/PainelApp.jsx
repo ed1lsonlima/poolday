@@ -117,7 +117,7 @@ export function Painel({ fonte = dias => supabase.rpc('painel_dono', { p_dias: d
         </Card>
         <Card icon={Bell} titulo="Alertas abertos" nota={`${numero(dados.alertas.urgentes)} urgente(s)`}>
           <Lista itens={dados.alertas.lista} vazio="Nenhum alerta aberto." linha={a => <li key={`${a.titulo}${a.quando}`} className="py-2 flex justify-between gap-3 text-sm"><span className={a.gravidade === 'urgent' ? 'text-red-700 font-semibold' : 'text-gray-700'}>{a.titulo}</span><span className="text-xs text-gray-400 shrink-0">{quando(a.quando)}</span></li>}/>
-          <Link to="/admin" className="inline-block text-sm font-semibold text-primary-600 mt-3">Resolver no Adm</Link>
+          <Link to="/adm" className="inline-block text-sm font-semibold text-primary-600 mt-3">Resolver no Adm</Link>
         </Card>
       </div>
     </div>}

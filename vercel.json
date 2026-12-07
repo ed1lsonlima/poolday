@@ -9,6 +9,8 @@
     ],
     "rewrites": [
           { "source": "/indique", "destination": "/indique.html" },
+          { "source": "/dono", "destination": "/dono.html" },
+          { "source": "/dono/:path*", "destination": "/dono.html" },
           { "source": "/((?!api/).*)", "destination": "/index.html" }
     ]
 }

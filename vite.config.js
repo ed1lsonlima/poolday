@@ -36,12 +36,28 @@ export function indiqueHtml(html, siteUrl) {
     .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${siteUrl}/indique$2`)
 }
 
+// No ambiente local, /dono e /dono/... abrem a área do dono (em produção quem faz isso é o vercel.json).
+function areaDoDonoLocal() {
+  return {
+    name: 'poolday-area-do-dono-local',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const caminho = (req.url || '').split('?')[0]
+        if (caminho === '/dono' || caminho.startsWith('/dono/')) req.url = '/dono.html'
+        next()
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const siteUrl = normalizeSiteUrl(env.VITE_SITE_URL)
   return {
-    plugins: [react(), siteUrlPlugin(siteUrl)],
+    plugins: [react(), siteUrlPlugin(siteUrl), areaDoDonoLocal()],
     define: { 'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl) },
+    // Duas páginas: o site (index.html) e a área do dono (dono.html), com login separado.
+    build: { rollupOptions: { input: { main: 'index.html', dono: 'dono.html' } } },
   }
 })
