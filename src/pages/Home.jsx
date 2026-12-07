@@ -21,7 +21,7 @@ const FAQS = [
   { q: 'Quantas pessoas posso levar?', a: 'Cada espaço tem uma capacidade máxima definida pelo anfitrião. Você pode verificar isso na página do espaço.' },
   { q: 'Terei acesso a banheiro?', a: 'Isso depende de cada espaço. Verifique a descrição e as comodidades listadas na página do espaço.' },
   { q: 'O anfitrião estará presente durante a reserva?', a: 'Depende do anfitrião. Você pode verificar isso nas instruções de check-in ou perguntar diretamente ao anfitrião.' },
-  { q: 'O que acontece se o tempo estiver ruim?', a: 'Consulte nossa Política de Cancelamento. Em casos de força maior, trabalhamos para encontrar a melhor solução.' },
+  { q: 'O que acontece se o tempo estiver ruim?', a: 'Reservas pagas não têm cancelamento nem reembolso, inclusive por chuva. Confira a previsão do tempo antes de reservar.' },
   { q: 'Posso levar comida e bebida?', a: 'Sim, na maioria dos espaços. Mas verifique as regras da casa de cada anfitrião antes da reserva.' },
   { q: 'Posso fazer uma festa ou evento?', a: 'Muitos espaços permitem. Verifique as regras do espaço específico e entre em contato com o anfitrião se tiver dúvidas.' },
   { q: 'Como os anfitriões recebem o pagamento?', a: 'O pagamento é processado com segurança pelo Mercado Pago. Os anfitriões recebem automaticamente após a confirmação da reserva.' },
@@ -456,7 +456,7 @@ export default function Home() {
               { icon: <CreditCard size={26} className="text-primary-500"/>, title: 'Pagamento 100% seguro', desc: 'Transações protegidas via Mercado Pago' },
               { icon: <Shield size={26} className="text-primary-500"/>, title: 'Reserva garantida', desc: 'A data fica travada assim que o pagamento é confirmado' },
               { icon: <FileText size={26} className="text-primary-500"/>, title: 'Regras claras', desc: 'Você vê as regras e o que está incluído antes de pagar' },
-              { icon: <CheckCircle size={26} className="text-primary-500"/>, title: 'Cancelamento transparente', desc: 'Política de cancelamento disponível no site' },
+              { icon: <CheckCircle size={26} className="text-primary-500"/>, title: 'Regras claras', desc: 'Você vê o valor total e as regras antes de pagar' },
             ].map((item, i) => (
               <Reveal key={i} delay={i * 70}>
                 <div className="bg-white rounded-3xl p-5 flex items-center gap-4 shadow-sm border border-gray-100 hover:shadow-md hover:border-primary-100 transition-all duration-200">

@@ -32,7 +32,7 @@ export function canReportNoAccess(booking, now = new Date()) {
 export function paymentPlanForDate(date, totalAmount, now = new Date()) {
   const days = calendarDaysUntil(date, now)
   const total = roundMoney(totalAmount)
-  const depositPlan = days >= 8
+  const depositPlan = false // desde dez/2026 o pagamento é sempre integral na hora de reservar
   const dueNow = depositPlan ? roundMoney(total / 2) : total
   const holdMinutes = days >= 8 ? 24 * 60 : days >= 4 ? 120 : days >= 1 ? 30 : 15
   return {
@@ -44,10 +44,11 @@ export function paymentPlanForDate(date, totalAmount, now = new Date()) {
   }
 }
 
+export const NO_CANCEL_REASON = 'Reservas pagas não podem ser canceladas e o valor não é devolvido. Se tiver algum problema, fale com o suporte PoolDay.'
+
 export function calculateCancellation({ totalAmount, paidAmount, createdAt, serviceStartsAt, now = new Date(), cancelledBy = 'client' }) {
   const total = roundMoney(totalAmount)
   const paid = Math.max(0, Math.min(total, roundMoney(paidAmount)))
-  const created = new Date(createdAt)
   const service = new Date(serviceStartsAt)
   const current = new Date(now)
   const hoursUntilService = (service.getTime() - current.getTime()) / HOUR_MS
@@ -60,12 +61,7 @@ export function calculateCancellation({ totalAmount, paidAmount, createdAt, serv
     return { canCancel: true, refundAmount: 0, retainedAmount: 0, retentionRate: 0, freeCancellation: true, hoursUntilService }
   }
 
-  const coolingOff = Number.isFinite(created.getTime()) && current.getTime() <= created.getTime() + 7 * DAY_MS
-  const freeCancellation = cancelledBy === 'host' || coolingOff || hoursUntilService > 7 * 24
-  const retentionRate = freeCancellation ? 0 : hoursUntilService >= 72 ? 0.25 : 0.5
-  const retainedAmount = Math.min(paid, roundMoney(total * retentionRate))
-  const refundAmount = roundMoney(paid - retainedAmount)
-
-  return { canCancel: true, refundAmount, retainedAmount, retentionRate, freeCancellation, coolingOff, hoursUntilService }
+  // Desde dez/2026: reserva paga não tem cancelamento nem reembolso pelo site (nem pelo hóspede, nem pelo anfitrião).
+  return { canCancel: false, reason: NO_CANCEL_REASON, refundAmount: 0, retainedAmount: paid, retentionRate: 1, freeCancellation: false, hoursUntilService }
 }
 

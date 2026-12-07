@@ -57,7 +57,7 @@ const META = {
   '/termos': ['Termos de Uso — PoolDay', 'Termos de uso da plataforma PoolDay.'],
   '/privacidade': ['Política de Privacidade — PoolDay', 'Como o PoolDay coleta, utiliza e protege seus dados.'],
   '/acordo-anfitriao': ['Acordo do Anfitrião — PoolDay', 'Condições para anunciar espaços no PoolDay.'],
-  '/cancelamento': ['Política de Cancelamento — PoolDay', 'Regras de cancelamento e reembolso de reservas no PoolDay.'],
+  '/cancelamento': ['Política de Cancelamento — PoolDay', 'Regras de pagamento e cancelamento das reservas no PoolDay.'],
 }
 
 function PageMeta() {

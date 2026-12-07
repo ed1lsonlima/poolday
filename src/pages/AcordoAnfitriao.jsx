@@ -9,13 +9,13 @@ export default function AcordoAnfitriao() {
       <p>O Anfitrião declara ter autorização legal para alugar o espaço anunciado (seja como proprietário ou responsável autorizado) e se compromete a manter as informações do anúncio — fotos, preço, capacidade, comodidades e regras — sempre atualizadas e verdadeiras.</p>
 
       <h2>2. Taxa de serviço</h2>
-      <p>O PoolDay cobra do Anfitrião uma taxa de serviço de 15% sobre a diária anunciada nas reservas após a promoção, proporcional aos pagamentos efetivamente recebidos ou retidos conforme a política de cancelamento. Nas 3 primeiras reservas promocionais, a taxa PoolDay descontada da diária do Anfitrião é de 0%. O Hóspede paga apenas a diária anunciada, sem taxa de serviço adicional. Reservas antecipadas podem ser pagas em duas partes, e reservas próximas da data são pagas integralmente. Tarifas de processamento, disponibilidade e reembolsos seguem também os prazos e condições do Mercado Pago conectado no painel.</p>
+      <p>O PoolDay cobra do Anfitrião uma taxa de serviço de 15% sobre a diária anunciada, a partir da 4ª reserva. Nas 3 primeiras reservas, a taxa é de 0%. O Hóspede paga apenas a diária anunciada, sem taxa de serviço adicional, e paga o valor total no momento da reserva. Tarifas de processamento, disponibilidade e prazos seguem também as condições do Mercado Pago conectado no painel.</p>
 
       <h2>3. Disponibilidade</h2>
       <p>O Anfitrião é responsável por manter seu calendário atualizado, bloqueando datas em que o espaço não estiver disponível, para evitar reservas duplicadas ou conflitos.</p>
 
       <h2>4. Cumprimento das reservas</h2>
-      <p>Uma vez confirmada, a reserva deve ser honrada pelo Anfitrião. Se não puder receber, deverá usar a opção correspondente no painel; o Hóspede receberá reembolso integral. Cancelamentos frequentes podem impactar a reputação do perfil, gerar revisão ou suspensão do anúncio.</p>
+      <p>Uma vez paga, a reserva deve ser honrada pelo Anfitrião. O site não permite cancelar reservas pagas. Se houver um imprevisto que impeça receber o Hóspede, o Anfitrião deve avisar imediatamente o suporte PoolDay, que analisará o caso. Se o PoolDay concluir que o Hóspede deve ser reembolsado, o valor é devolvido a partir da conta Mercado Pago do Anfitrião. Deixar de receber um Hóspede com reserva paga pode resultar em revisão ou suspensão do anúncio ou da conta.</p>
 
       <h2>5. Qualidade e segurança do espaço</h2>
       <p>O espaço anunciado deve estar em condições seguras de uso e higiene compatíveis com o que foi descrito no anúncio.</p>

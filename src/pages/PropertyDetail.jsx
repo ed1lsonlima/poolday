@@ -17,6 +17,7 @@ export default function PropertyDetail() {
   const navigate = useNavigate()
   const [property, setProperty] = useState(null)
   const [host, setHost] = useState(null)
+  const [acceptedNoRefund, setAcceptedNoRefund] = useState(false)
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [imgIndex, setImgIndex] = useState(0)
@@ -121,6 +122,7 @@ export default function PropertyDetail() {
     if (!user) { toast.error('Faça login para reservar!'); navigate('/entrar'); return }
     if (!selectedDate) { toast.error('Selecione uma data!'); return }
     if (!quote || quoteLoading) { toast.error('Aguarde o cálculo do valor total.'); return }
+    if (!acceptedNoRefund) { toast.error('Marque que leu e concorda: reserva paga não tem cancelamento nem reembolso.'); document.getElementById('aceite-sem-reembolso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
 
     const weekday = new Date(selectedDate + 'T00:00:00').getDay()
     if (property.available_days?.length && !property.available_days.includes(weekday)) {
@@ -379,17 +381,12 @@ export default function PropertyDetail() {
                   <div className="flex justify-between"><span>1 diária</span><span>R$ {listedPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
                   {quote?.guestServiceFee > 0 && <div className="flex justify-between"><span>Taxa de serviço PoolDay</span><span>R$ {Number(quote.guestServiceFee).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>}
                   <div className="flex justify-between font-bold text-gray-800 pt-1 border-t"><span>Total a pagar</span><span>{quote ? `R$ ${totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Calculando...'}</span></div>
-                  {paymentSummary?.paymentPlan === 'deposit' ? (
-                    <div className="rounded-xl bg-primary-50 border border-primary-100 p-3 mt-3 space-y-1 text-xs">
-                      <div className="flex justify-between font-bold text-primary-800"><span>Entrada agora (50%)</span><span>R$ {paymentSummary.dueNow.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
-                      <div className="flex justify-between text-primary-700"><span>Saldo vence 72h antes</span><span>R$ {paymentSummary.remaining.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
-                      <p className="text-primary-600 pt-1">O prazo final para regularizar é 48h antes da diária.</p>
-                    </div>
-                  ) : paymentSummary ? (
-                    <p className="rounded-xl bg-amber-50 border border-amber-100 p-3 mt-3 text-xs text-amber-800">Como faltam 7 dias ou menos, o pagamento é integral para confirmar a diária.</p>
-                  ) : <p className="text-xs text-gray-500">Calculando condições de pagamento...</p>}
-                  <p className="text-[11px] text-gray-500 leading-relaxed pt-2">Antes de cancelar, você verá o valor exato do reembolso. Cancelamentos gratuitos devolvem 100%; fora do período gratuito pode haver retenção de 25% ou 50%, conforme a proximidade da diária.</p>
-                  <Link to="/cancelamento" className="inline-block text-[11px] font-semibold text-primary-600 hover:underline">Ver política de cancelamento</Link>
+                  <div id="aceite-sem-reembolso" className="rounded-xl bg-amber-50 border border-amber-200 p-3 mt-3 text-xs text-amber-900 space-y-2">
+                    <p className="font-bold">Sem cancelamento e sem reembolso</p>
+                    <p>Você paga o valor total agora. Depois de pago, a reserva não pode ser cancelada e o valor não é devolvido, inclusive em caso de chuva ou desistência.</p>
+                    <label className="flex items-start gap-2 font-semibold cursor-pointer"><input type="checkbox" className="mt-0.5 accent-primary-600" checked={acceptedNoRefund} onChange={event => setAcceptedNoRefund(event.target.checked)} />Li e concordo: esta reserva não tem cancelamento nem reembolso.</label>
+                  </div>
+                  <Link to="/cancelamento" className="inline-block text-[11px] font-semibold text-primary-600 hover:underline">Ver regras de pagamento e cancelamento</Link>
                 </div>
               )}
 

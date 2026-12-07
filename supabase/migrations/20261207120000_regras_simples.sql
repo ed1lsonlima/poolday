@@ -1,6 +1,8 @@
--- Remove a taxa de serviço de R$ 50 cobrada do hóspede nas 3 primeiras reservas de cada anfitrião.
--- A promoção continua: nessas 3 reservas a comissão do anfitrião é 0%; depois, 15% da diária.
--- O hóspede passa a pagar só a diária anunciada. Não altera reservas já existentes.
+-- Regras simples (dez/2026). Vale só para reservas novas; as que já existem não mudam.
+-- 1. Sem taxa de R$ 50: o hóspede paga só a diária anunciada.
+--    Promoção mantida: 0% de comissão nas 3 primeiras reservas do anfitrião; depois, 15%.
+-- 2. Pagamento sempre integral na hora de reservar (acaba a entrada de 50% + saldo).
+-- 3. Sem cancelamento de reserva paga: isso é bloqueado na API (/api/cancel-booking).
 
 create or replace function public.create_booking_hold_v2(p_property_id uuid, p_client_id uuid, p_date date, p_guests integer, p_expected_total numeric)
  returns table(booking_id uuid, hold_expires_at timestamp with time zone)
@@ -44,10 +46,13 @@ begin
   if p_expected_total is null or round(p_expected_total,2) <> v_total then
     raise exception 'PRECO_ALTERADO';
   end if;
-  v_first := case when v_booking.payment_plan='deposit' then round(v_total/2,2) else v_total end;
+  v_first := v_total;
 
   update public.bookings set
     pricing_version=2,
+    payment_plan='full',
+    balance_due_at=null,
+    balance_payment_expires_at=null,
     guest_service_fee=0,
     total_amount=v_total,
     platform_fee=v_fee,

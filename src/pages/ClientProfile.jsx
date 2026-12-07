@@ -337,7 +337,7 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                       {b.status === 'pending' && !['refund_pending','payment_expired','balance_expired'].includes(b.payment_state) && (
                         <button onClick={() => continuePayment(b)} disabled={paymentLoadingId === b.id} className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:underline disabled:opacity-50"><CreditCard size={12}/>{paymentLoadingId === b.id ? 'Abrindo...' : b.payment_state === 'deposit_paid' || b.payment_state === 'awaiting_balance' ? 'Pagar restante' : 'Continuar pagamento'}</button>
                       )}
-                      {['pending','confirmed'].includes(b.status) && b.payment_state !== 'refund_pending' && b.date >= today && (
+                      {['pending','confirmed'].includes(b.status) && b.payment_state !== 'refund_pending' && b.date >= today && !(Number(b.paid_amount) > 0) && (
                         <button onClick={() => openCancellation(b)} disabled={cancelling} className="text-xs font-semibold text-red-500 hover:underline disabled:opacity-50">Cancelar reserva</button>
                       )}
                       {canReview(b) && (
@@ -452,7 +452,8 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                   <CreditCard size={16}/>{detail.payment_state === 'deposit_paid' || detail.payment_state === 'awaiting_balance' ? 'Pagar valor restante' : 'Continuar pagamento'}
                 </button>
               )}
-              {['pending','confirmed'].includes(detail.status) && detail.payment_state !== 'refund_pending' && detail.date >= today && (
+              {['pending','confirmed'].includes(detail.status) && Number(detail.paid_amount) > 0 && detail.date >= today && <p className="mt-3 text-xs text-gray-500">Reservas pagas não têm cancelamento nem reembolso. Se tiver algum problema, fale com o suporte PoolDay.</p>}
+              {['pending','confirmed'].includes(detail.status) && detail.payment_state !== 'refund_pending' && detail.date >= today && !(Number(detail.paid_amount) > 0) && (
                 <button onClick={() => openCancellation(detail)} disabled={cancelling} className="w-full mt-3 text-sm font-semibold text-red-500 border border-red-200 rounded-xl py-2.5 hover:bg-red-50 transition-colors disabled:opacity-50">
                   Cancelar reserva
                 </button>

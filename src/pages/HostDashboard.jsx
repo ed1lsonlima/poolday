@@ -347,7 +347,7 @@ export default function HostDashboard() {
                         </div>
                         <div className="flex flex-col items-end gap-2"><span className={`flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full ${st.color}`}>{st.icon} {st.label}</span>
                           {Number(b.paid_amount) > 0 && ['pending','confirmed','completed'].includes(b.status) && <Link to={`/reserva/${b.id}/chat`} className="inline-flex items-center gap-1 text-xs font-semibold text-primary-600 hover:underline"><MessageCircle size={13}/>Conversa</Link>}
-                          {['pending','confirmed'].includes(b.status) && b.payment_state !== 'refund_pending' && b.date >= new Date().toISOString().slice(0,10) && <button onClick={() => { setHostCancellation(b); setHostCancelReason('') }} className="text-[11px] font-semibold text-red-500 hover:underline">Não consigo receber</button>}
+                          {['pending','confirmed'].includes(b.status) && b.payment_state !== 'refund_pending' && b.date >= new Date().toISOString().slice(0,10) && !(Number(b.paid_amount) > 0) && <button onClick={() => { setHostCancellation(b); setHostCancelReason('') }} className="text-[11px] font-semibold text-red-500 hover:underline">Não consigo receber</button>}
                         </div>
                       </div>
                     )
@@ -391,7 +391,7 @@ export default function HostDashboard() {
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
               <h2 className="font-bold text-gray-800 mb-2">Pagamentos via Mercado Pago</h2>
-              <p className="text-gray-500 text-sm mb-2">Os repasses são processados automaticamente. As 3 primeiras reservas confirmadas têm taxa zero; depois, a taxa de serviço é de 15%.</p>
+              <p className="text-gray-500 text-sm mb-2">Os repasses são processados automaticamente. As 3 primeiras reservas confirmadas têm taxa zero; depois, a taxa de serviço é de 15%. Reservas pagas não podem ser canceladas pelo site: se tiver um imprevisto, fale com o suporte PoolDay.</p>
               <p className="text-xs text-primary-600 font-semibold mb-6">Promoção: {promoRemaining} de 3 reservas sem taxa disponíveis.</p>
               <div className="grid md:grid-cols-3 gap-4">
                 <div className="bg-green-50 rounded-xl p-5">
