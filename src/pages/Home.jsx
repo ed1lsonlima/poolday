@@ -12,24 +12,24 @@ import PropertyCard from '../components/common/PropertyCard'
 import DatePicker from '../components/common/DatePicker'
 import { withReviewAuthors } from '../lib/publicProfiles'
 
-// Fotos gratuitas do Unsplash (mesmo banco de imagens já usado nos cartões do site).
-const foto = (id, w = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`
-const FOTO_TOPO = 'photo-1760067537640-6ffab10b27d2'
+// Fotos: as da pasta /espacos foram escolhidas pelo dono; as "photo-..." vêm do Unsplash (gratuitas).
+const foto = (id, w = 900) => id.startsWith('/') ? id : `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`
+const FOTO_TOPO = '/espacos/chacara-quiosques.jpg'
 
 const CATEGORIES = [
-  { id: 'pool',    label: 'Piscina', desc: 'Day use com a turma', img: 'photo-1760067537255-64d36262cb0a' },
-  { id: 'chacara', label: 'Chácara', desc: 'Espaço, verde e churrasco', img: 'photo-1742818737141-c60cb17fa947' },
+  { id: 'pool',    label: 'Piscina', desc: 'Day use com a turma', img: '/espacos/piscina-cascata.jpg' },
+  { id: 'chacara', label: 'Chácara', desc: 'Espaço, verde e churrasco', img: '/espacos/chacara-parquinho.jpg' },
 ]
 
 // Exemplos ilustrativos: aparecem só enquanto não há nenhum espaço real aprovado.
-// Ficam marcados como "Exemplo" e não levam para reserva.
+// Cada foto leva a etiqueta "Foto ilustrativa" e não leva para reserva.
 const EXEMPLOS = [
-  { nome: 'Casa com piscina e cascata', bairro: 'Jatiúca', pessoas: 20, img: 'photo-1760067537204-fe9b55b2f1b0' },
-  { nome: 'Área de lazer com deck', bairro: 'Ponta Verde', pessoas: 15, img: 'photo-1656038339732-89cfc55bc6b7' },
-  { nome: 'Chácara com piscina', bairro: 'Ipioca', pessoas: 30, img: 'photo-1623452748314-b8ed29aa4e92' },
-  { nome: 'Piscina com vista', bairro: 'Pajuçara', pessoas: 12, img: 'photo-1575429198097-0414ec08e8cd' },
-  { nome: 'Chácara no meio do verde', bairro: 'Garça Torta', pessoas: 40, img: 'photo-1542300058-69b66c786d6e' },
-  { nome: 'Piscina entre palmeiras', bairro: 'Cruz das Almas', pessoas: 18, img: 'photo-1612896018599-3ba9e85cb147' },
+  { nome: 'Chácara com quiosques e piscina', bairro: 'Ipioca', pessoas: 40, img: '/espacos/chacara-quiosques.jpg' },
+  { nome: 'Piscina com guarda-sol', bairro: 'Jatiúca', pessoas: 15, img: '/espacos/piscina-guarda-sol.jpg' },
+  { nome: 'Casa de campo com piscina', bairro: 'Garça Torta', pessoas: 30, img: '/espacos/casa-de-campo.jpg' },
+  { nome: 'Chácara com parquinho', bairro: 'Riacho Doce', pessoas: 35, img: '/espacos/chacara-parquinho.jpg' },
+  { nome: 'Piscina com cascata e vista', bairro: 'Serraria', pessoas: 10, img: '/espacos/piscina-cascata.jpg' },
+  { nome: 'Piscina no meio do verde', bairro: 'Pescaria', pessoas: 20, img: 'photo-1623452748314-b8ed29aa4e92' },
 ]
 
 const VANTAGENS = [
@@ -204,7 +204,7 @@ export default function Home() {
           fetchpriority="high"
           className="absolute inset-0 w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-primary-900/70 via-primary-800/45 to-primary-900/75" />
+        <div className="absolute inset-0 bg-gradient-to-b from-primary-900/60 via-primary-800/25 to-primary-900/55" />
 
         <div className="relative max-w-xl mx-auto text-center">
           <h1 className="text-4xl font-extrabold text-white leading-tight mb-3 drop-shadow">
