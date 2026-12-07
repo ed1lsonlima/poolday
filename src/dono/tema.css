@@ -1,0 +1,18 @@
+/* Modo escuro da área do dono. Vale para as abas Números e Adm.
+   Troca as cores claras mais usadas (Tailwind) por tons escuros, só quando <html> tem a classe "escuro". */
+html.escuro { color-scheme: dark; }
+html.escuro body, html.escuro .bg-\[\#f6f9fc\], html.escuro .bg-gray-50, html.escuro .bg-slate-50 { background-color: #0b1220 !important; }
+html.escuro .bg-white { background-color: #131c2e !important; }
+html.escuro .bg-gray-100, html.escuro .bg-gray-200 { background-color: #1f2a40 !important; }
+html.escuro .hover\:bg-gray-50:hover, html.escuro .hover\:bg-gray-100:hover { background-color: #1f2a40 !important; }
+html.escuro .text-gray-900, html.escuro .text-gray-800, html.escuro .text-black { color: #f1f5f9 !important; }
+html.escuro .text-gray-700, html.escuro .text-gray-600 { color: #cbd5e1 !important; }
+html.escuro .text-gray-500, html.escuro .text-gray-400 { color: #94a3b8 !important; }
+html.escuro .border-gray-100, html.escuro .border-gray-200, html.escuro .border-gray-300, html.escuro .divide-gray-100 > * + *, html.escuro .divide-gray-50 > * + * { border-color: #26324a !important; }
+html.escuro .bg-amber-50 { background-color: #2a2110 !important; } html.escuro .border-amber-100, html.escuro .border-amber-200 { border-color: #5c4614 !important; } html.escuro .text-amber-900, html.escuro .text-amber-800, html.escuro .text-amber-700 { color: #fcd34d !important; }
+html.escuro .bg-red-50 { background-color: #2b1416 !important; } html.escuro .border-red-100, html.escuro .border-red-200 { border-color: #5b2226 !important; } html.escuro .text-red-700, html.escuro .text-red-600 { color: #fca5a5 !important; }
+html.escuro .bg-sky-50, html.escuro .bg-blue-50, html.escuro .bg-primary-50 { background-color: #0f2236 !important; } html.escuro .border-sky-100, html.escuro .border-primary-100 { border-color: #1d3b5a !important; } html.escuro .text-sky-900, html.escuro .text-primary-800, html.escuro .text-primary-700 { color: #93c5fd !important; }
+html.escuro .bg-emerald-50, html.escuro .bg-green-50 { background-color: #0f2a1f !important; } html.escuro .border-emerald-100, html.escuro .border-emerald-200 { border-color: #1d4a36 !important; } html.escuro .text-emerald-800, html.escuro .text-green-700 { color: #86efac !important; }
+html.escuro input, html.escuro select, html.escuro textarea, html.escuro .input-field { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+html.escuro .shadow-sm, html.escuro .shadow { box-shadow: none !important; }
+html.escuro .painel-destaque { background-color: #1d4f8a !important; border-color: #1d4f8a !important; }

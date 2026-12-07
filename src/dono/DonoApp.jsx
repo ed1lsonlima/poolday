@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
-import { BarChart3, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
+import { BarChart3, LayoutDashboard, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import AdminMFA from '../components/common/AdminMFA'
 
 const PainelDono = lazy(() => import('../painel/PainelApp'))
 const AdminDashboard = lazy(() => import('../pages/AdminDashboard'))
+// Só no computador de desenvolvimento: /dono/exemplo mostra o painel com dados fictícios, sem login.
+const Exemplo = import.meta.env.DEV ? lazy(() => import('./ExemploDono')) : null
 
 // Pergunta à API se esta conta é da administração; depois confere se o código do autenticador já foi confirmado.
 async function verificarAcesso() {
@@ -41,19 +43,43 @@ function Entrar({ aviso }) {
   </main>
 }
 
-function Topo({ email }) {
-  const aba = ({ isActive }) => `inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold ${isActive ? 'bg-white text-slate-900' : 'text-slate-200 hover:bg-slate-800'}`
+// Modo claro ou escuro, guardado neste aparelho. Na primeira vez, segue o celular/computador.
+const CHAVE_TEMA = 'poolday-dono-tema'
+function temaInicial() {
+  const salvo = localStorage.getItem(CHAVE_TEMA)
+  if (salvo === 'claro' || salvo === 'escuro') return salvo
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+}
+function useTema() {
+  const [tema, setTema] = useState(temaInicial)
+  useEffect(() => { document.documentElement.classList.toggle('escuro', tema === 'escuro') }, [tema])
+  const trocar = novo => { localStorage.setItem(CHAVE_TEMA, novo); setTema(novo) }
+  return [tema, trocar]
+}
+
+function BotaoTema({ tema, trocar, claro }) {
+  const base = claro ? 'text-slate-200 hover:bg-slate-800' : 'text-gray-600 hover:bg-gray-100'
+  return <div className="flex gap-1" role="group" aria-label="Modo da tela">
+    <button type="button" aria-pressed={tema === 'claro'} onClick={() => trocar('claro')} className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold ${tema === 'claro' ? 'bg-primary-500 text-white' : base}`}><Sun size={14}/>Claro</button>
+    <button type="button" aria-pressed={tema === 'escuro'} onClick={() => trocar('escuro')} className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold ${tema === 'escuro' ? 'bg-primary-500 text-white' : base}`}><Moon size={14}/>Escuro</button>
+  </div>
+}
+
+function Topo({ email, tema, trocar }) {
+  const aba = ({ isActive }) => `inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold ${isActive ? 'bg-primary-500 text-white' : 'text-slate-200 hover:bg-slate-800'}`
   return <header className="bg-slate-900 text-white">
     <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
       <span className="font-extrabold mr-2">PoolDay · Área do dono</span>
       <nav className="flex gap-1"><NavLink to="/" end className={aba}><BarChart3 size={16}/>Números</NavLink><NavLink to="/adm" className={aba}><LayoutDashboard size={16}/>Adm</NavLink></nav>
-      <span className="ml-auto text-xs text-slate-400 hidden sm:inline">{email}</span>
+      <span className="ml-auto text-xs text-slate-400 hidden md:inline">{email}</span>
+      <BotaoTema tema={tema} trocar={trocar} claro/>
       <button onClick={() => supabase.auth.signOut()} className="inline-flex items-center gap-1 text-sm text-slate-200 hover:text-white"><LogOut size={16}/>Sair</button>
     </div>
   </header>
 }
 
 export default function DonoApp() {
+  const [tema, trocarTema] = useTema()
   const [sessao, setSessao] = useState(undefined)
   const [acesso, setAcesso] = useState(null)
   const [aviso, setAviso] = useState('')
@@ -80,13 +106,14 @@ export default function DonoApp() {
     return () => { vivo = false }
   }, [sessao?.user?.id, sessao])
 
+  if (Exemplo && window.location.pathname === '/dono/exemplo') return <Suspense fallback={null}><Topo email="exemplo" tema={tema} trocar={trocarTema}/><Exemplo/></Suspense>
   if (sessao === undefined || (sessao && !acesso)) return <main className="min-h-screen flex items-center justify-center text-sm text-gray-500">Carregando...</main>
   if (!sessao || acesso === 'sem_sessao') return <Entrar aviso={aviso}/>
   if (acesso === 'erro') return <main className="min-h-screen flex items-center justify-center text-sm text-red-600">Não foi possível conferir o acesso. Recarregue a página.</main>
   if (acesso === 'mfa') return <main className="min-h-screen bg-[#f6f9fc] p-4"><AdminMFA onVerified={() => setAcesso('ok')}/></main>
 
   return <div className="min-h-screen bg-[#f6f9fc]">
-    <Topo email={sessao.user.email}/>
+    <Topo email={sessao.user.email} tema={tema} trocar={trocarTema}/>
     <Suspense fallback={<p className="p-8 text-sm text-gray-500">Carregando...</p>}>
       <Routes>
         <Route path="/" element={<PainelDono/>}/>
