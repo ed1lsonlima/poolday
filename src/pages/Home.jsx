@@ -338,11 +338,11 @@ export default function Home() {
               <ListaEspera />
             </div>
           ) : (
-            <form onSubmit={handleSearch} className="bg-white rounded-3xl p-5 md:p-4 shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] text-left grid gap-4 md:gap-3 md:grid-cols-[minmax(0,1.2fr)_auto_minmax(13rem,1fr)_auto] md:items-end">
+            <form onSubmit={handleSearch} className="bg-white rounded-3xl p-4 shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] text-left grid gap-3 md:grid-cols-[minmax(0,1.2fr)_auto_minmax(13rem,1fr)_auto] md:items-end">
               {/* Cidade */}
               <div className="min-w-0">
-                <label htmlFor="home-city" className="block text-sm font-semibold text-gray-700 mb-1.5">Para onde?</label>
-                <div className="flex items-center gap-3 w-full bg-white border-2 border-gray-200 rounded-2xl px-4 py-3 transition-colors hover:border-primary-300 focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100">
+                <label htmlFor="home-city" className="block text-sm font-semibold text-gray-700 mb-1">Para onde?</label>
+                <div className="flex items-center gap-3 w-full bg-white border-2 border-gray-200 rounded-2xl px-4 py-2.5 md:py-3 transition-colors hover:border-primary-300 focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100">
                   <MapPin size={20} className="text-primary-500 shrink-0" />
                   <CidadeBusca
                     id="home-city"
@@ -359,7 +359,7 @@ export default function Home() {
 
               {/* Tipo de espaço */}
               <div>
-                <span id="home-tipo" className="block text-sm font-semibold text-gray-700 mb-1.5">Tipo de espaço</span>
+                <span id="home-tipo" className="block text-sm font-semibold text-gray-700 mb-1">Tipo de espaço</span>
                 <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="home-tipo">
                   {SPACE_TYPES.map((t, i) => {
                     const ativo = typeIdx === i
@@ -371,9 +371,9 @@ export default function Home() {
                         role="radio"
                         aria-checked={ativo}
                         onClick={() => setTypeIdx(i)}
-                        className={`flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 py-3 md:px-3 md:h-[52px] rounded-2xl border-2 text-sm font-semibold transition-colors ${ativo ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-700 hover:border-primary-300'}`}
+                        className={`flex items-center justify-center gap-1.5 h-11 md:h-[52px] px-2 md:px-3 rounded-2xl border-2 text-sm font-semibold transition-colors ${ativo ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-700 hover:border-primary-300'}`}
                       >
-                        <Icone size={20} className={ativo ? 'text-primary-600' : 'text-gray-500'} />
+                        <Icone size={18} className={ativo ? 'text-primary-600' : 'text-gray-500'} />
                         {t.label}
                       </button>
                     )
@@ -383,11 +383,11 @@ export default function Home() {
 
               {/* Data */}
               <div className="busca-data min-w-0">
-                <span className="block text-sm font-semibold text-gray-700 mb-1.5">Quando?</span>
+                <span className="block text-sm font-semibold text-gray-700 mb-1">Quando?</span>
                 <DatePicker value={date} onChange={setDate} />
               </div>
 
-              <button type="submit" className="btn-primary w-full md:w-auto md:h-[52px] md:px-6 flex items-center justify-center gap-2 py-4 text-base shadow-lg shadow-primary-500/30">
+              <button type="submit" className="btn-primary w-full md:w-auto md:h-[52px] md:px-6 flex items-center justify-center gap-2 py-3.5 text-base shadow-lg shadow-primary-500/30">
                 <Search size={20} />
                 <span className="font-bold">Buscar<span className="md:hidden"> espaços</span></span>
               </button>

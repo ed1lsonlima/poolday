@@ -11,7 +11,7 @@ const isoDay = /^\d{4}-\d{2}-\d{2}$/
 // Programa de indicações. Enquanto a migração não for aplicada, o painel continua funcionando sem esta parte.
 async function referralData() {
   const [referrers, referrals] = await Promise.all([
-    db.from('indicadores').select('user_id,codigo,nome,whatsapp,chave_pix,cpf,email,ativo,desativado_motivo,aceite_regras_em,utm_source,utm_medium,utm_campaign,created_at').order('created_at', { ascending: false }).limit(5000),
+    db.from('indicadores').select('id,user_id,codigo,nome,whatsapp,chave_pix,cpf,email,ativo,desativado_motivo,aceite_regras_em,utm_source,utm_medium,utm_campaign,created_at').order('created_at', { ascending: false }).limit(5000),
     db.from('indicacoes').select('id,indicador_id,anfitriao_id,property_id,status,valor_centavos,created_at,clicado_em,aguardando_em,aprovada_em,paga_em,recusada_em,pagamento_observacao,recusa_motivo,verificacao,verificado_em').order('created_at', { ascending: false }).limit(5000),
   ])
   for (const result of [referrers, referrals]) {
@@ -178,7 +178,7 @@ export default async function handler(req, res) {
     for (const result of [siteConfig, listaEspera, envios]) if (result.error && !semTabela(result)) throw result.error
     const clientesAbertos = semTabela(siteConfig) ? true : (siteConfig.data.find(item => item.chave === 'clientes_abertos')?.valor ?? true) !== false
     return res.status(200).json({ clientesAbertos, listaEspera: listaEspera.data || [], verificacoes: envios.data || [], users, properties, bookings, payments, events, audit, chatReports, chatModeration, verifications, referrers: referral?.referrers ?? null, referralConfig: referral?.config ?? null,
-      referrals: referral ? referral.referrals.map(item => ({ ...item, coincidencias: coincidencias(referral.referrers.find(r => r.user_id === item.indicador_id), users.find(u => u.id === item.anfitriao_id), referral.cpfs.get(item.anfitriao_id)) })) : null, generatedAt: new Date().toISOString(), ownerId: auth.user.id })
+      referrals: referral ? referral.referrals.map(item => ({ ...item, coincidencias: coincidencias(referral.referrers.find(r => r.id === item.indicador_id), users.find(u => u.id === item.anfitriao_id), referral.cpfs.get(item.anfitriao_id)) })) : null, generatedAt: new Date().toISOString(), ownerId: auth.user.id })
   } catch (error) {
     console.error('Admin request failed:', error.code || error.message)
     return res.status(500).json({ error: error.message === 'REPORT_LIMIT' ? 'O volume ultrapassou o limite deste relatório. Nenhum total parcial foi exibido. É necessário ampliar a consulta.' : 'Não foi possível carregar o painel. Tente novamente.' })

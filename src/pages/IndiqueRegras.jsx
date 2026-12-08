@@ -10,7 +10,7 @@ export default function IndiqueRegras() {
       <p>Este regulamento explica como funciona o programa de indicação de anfitriões do PoolDay. Em resumo: você recebe {reais(valor)} quando o espaço que você indicou for cadastrado completo e aprovado pelo PoolDay. Só indicar, ou só o anfitrião criar a conta, não gera pagamento.</p>
 
       <h2>1. Quem pode participar</h2>
-      <p>Qualquer pessoa maior de 18 anos com conta no PoolDay, que informe nome, WhatsApp, CPF e chave Pix válidos e aceite este regulamento.</p>
+      <p>Qualquer pessoa maior de 18 anos que informe nome, WhatsApp e e-mail válidos. Não precisa ter conta no PoolDay. Ao pegar o link, você aceita este regulamento.</p>
 
       <h2>2. Valor</h2>
       <p>{reais(valor)} por dono de espaço indicado, uma vez só por anfitrião, mesmo que ele cadastre mais de um espaço. Cada anfitrião só pode ter um indicador: vale o primeiro código registrado no cadastro dele.</p>
@@ -29,7 +29,7 @@ export default function IndiqueRegras() {
 
       <h2>7. O que não vale</h2>
       <ul>
-        <li>Indicar a si mesmo: mesmo CPF, e-mail, WhatsApp ou chave Pix entre quem indica e o anfitrião.</li>
+        <li>Indicar a si mesmo: mesmo e-mail, WhatsApp, CPF ou chave Pix entre quem indica e o anfitrião.</li>
         <li>Indicar quem já era anfitrião cadastrado no PoolDay antes da indicação.</li>
         <li>Espaço falso, copiado da internet, de outra pessoa sem autorização, ou que não passou na verificação.</li>
         <li>Anúncio incompleto.</li>
@@ -43,7 +43,7 @@ export default function IndiqueRegras() {
       <p>O PoolDay pode reprovar espaço que não comprovar ser real. Se descobrir depois que um espaço era falso ou que houve fraude, a indicação é invalidada e o indicador é bloqueado no programa.</p>
 
       <h2>10. Seus dados</h2>
-      <p>CPF e chave Pix são usados só para pagar o Pix e evitar fraude. Só a administração do PoolDay vê esses dados. Veja também a <Link to="/privacidade">Política de Privacidade</Link>.</p>
+      <p>Quando o espaço indicado for aprovado, o PoolDay chama você no WhatsApp informado para pegar a chave Pix e pagar. Nome, WhatsApp, e-mail e chave Pix são usados só para isso e para evitar fraude. Só a administração do PoolDay vê esses dados. Veja também a <Link to="/privacidade">Política de Privacidade</Link>.</p>
 
       <h2>11. Mudanças e encerramento</h2>
       <p>O PoolDay pode mudar ou encerrar o programa com aviso nesta página, sem afetar as indicações já aprovadas.</p>

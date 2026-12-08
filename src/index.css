@@ -307,8 +307,11 @@
   border-radius: 1rem;
   font-size: 1rem;
   line-height: 1.5rem;
-  min-height: 52px;
+  min-height: 48px;
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
   color: #111827;
 }
 .busca-data .input-field:hover { border-color: #77a5e7; }
 .busca-data .input-field span.text-gray-500 { color: #6b7280; }
+@media (min-width: 768px) { .busca-data .input-field { min-height: 52px; } }
