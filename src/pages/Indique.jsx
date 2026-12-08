@@ -38,6 +38,9 @@ export default function Indique() {
   const [meu, setMeu] = useState(lerGuardado)
   const [form, setForm] = useState({ nome: '', whatsapp: '', email: '' })
   const [salvando, setSalvando] = useState(false)
+  const [recuperar, setRecuperar] = useState(false)
+  const [agora, setAgora] = useState(false)
+  const [whatsRecuperar, setWhatsRecuperar] = useState('')
   const linkRef = useRef(null)
   const valor = programa.valor_centavos
 
@@ -59,10 +62,26 @@ export default function Indique() {
     if (error) return toast.error(ERROS[Object.keys(ERROS).find(code => error.message?.includes(code))] || 'Não foi possível gerar o link. Tente novamente.')
     const novo = Array.isArray(data) ? data[0] : data
     if (!novo?.codigo) return toast.error('Não foi possível gerar o link. Tente novamente.')
-    try { localStorage.setItem(GUARDADO, JSON.stringify(novo)) } catch { /* navegador sem armazenamento */ }
     trackEvent('indique-link-gerado')
+    guardar(novo)
+  }
+
+  function guardar(novo) {
+    try { localStorage.setItem(GUARDADO, JSON.stringify(novo)) } catch { /* navegador sem armazenamento */ }
     setMeu(novo)
+    setAgora(true)
     setTimeout(() => linkRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+  }
+
+  async function buscarMeuLink(event) {
+    event.preventDefault()
+    setSalvando(true)
+    const { data, error } = await supabase.rpc('recuperar_link_indicacao', { p_whatsapp: whatsRecuperar })
+    setSalvando(false)
+    if (error) return toast.error('Não foi possível buscar agora. Tente novamente.')
+    if (!data) return toast.error('Não achamos link com esse WhatsApp. Confira o número ou pegue um link novo.')
+    guardar({ codigo: data, nome: '' })
+    toast.success('Achamos o seu link!')
   }
 
   const encerrado = programa.encerrado
@@ -82,11 +101,18 @@ export default function Indique() {
     </ol>
 
     {meu ? <section ref={linkRef} className="scroll-mt-24 bg-white rounded-3xl p-5 border-2 border-emerald-300 shadow-lg shadow-emerald-100">
-      <h2 className="font-bold text-lg">Pronto{meu.nome ? `, ${meu.nome.split(' ')[0]}` : ''}! Este é o seu link</h2>
-      <p className="text-sm text-gray-600 mt-1 mb-3">Mande para quantas pessoas quiser.</p>
+      <h2 className="font-bold text-lg flex items-center gap-2"><BadgeCheck size={22} className="text-emerald-500 shrink-0"/>{agora ? `Pronto${meu.nome ? `, ${meu.nome.split(' ')[0]}` : ''}! Este é o seu link` : 'Você já pegou seu link'}</h2>
+      <p className="text-sm text-gray-600 mt-1 mb-3">{agora ? 'Ele fica salvo aqui. Mande para quantas pessoas quiser.' : 'É só copiar e mandar de novo. Não precisa preencher nada.'}</p>
       <ReferralShare link={referralLink(SITE_URL, meu.codigo)} codigo={meu.codigo}/>
       {user && <Link to="/indique/painel" className="inline-block mt-4 text-sm font-semibold text-primary-600">Acompanhar minhas indicações</Link>}
-    </section> : encerrado ? <p className="bg-white rounded-3xl p-5 text-center text-gray-700">As vagas acabaram, então não é possível gerar links novos.</p>
+      {!user && <button type="button" onClick={() => { try { localStorage.removeItem(GUARDADO) } catch { /* ignore */ } setMeu(null) }} className="block mt-4 text-xs text-gray-400 underline underline-offset-2">Não é você? Usar outro WhatsApp</button>}
+    </section> : recuperar ? <form onSubmit={buscarMeuLink} className="bg-white border border-gray-100 rounded-3xl p-5 space-y-3">
+      <h2 className="font-bold text-lg">Recuperar meu link</h2>
+      <p className="text-sm text-gray-600">Digite o WhatsApp que você usou quando pegou o link.</p>
+      <input className="input-field font-normal text-base" type="tel" inputMode="numeric" autoComplete="tel" aria-label="WhatsApp" placeholder="(82) 99999-9999" value={whatsRecuperar} onChange={e => setWhatsRecuperar(maskWhats(e.target.value))} required/>
+      <button disabled={salvando} className="btn-primary w-full py-3.5 text-base font-bold disabled:opacity-60">{salvando ? 'Buscando...' : 'Ver meu link'}</button>
+      <button type="button" onClick={() => setRecuperar(false)} className="block mx-auto text-sm text-gray-500 underline underline-offset-2">Ainda não tenho link</button>
+    </form> : encerrado ? <p className="bg-white rounded-3xl p-5 text-center text-gray-700">As vagas acabaram, então não é possível gerar links novos.</p>
     : <form onSubmit={pegar} className="bg-white border border-gray-100 rounded-3xl p-5 space-y-3">
       <h2 className="font-bold text-lg">Pegue seu link</h2>
       <label className="block text-sm font-semibold text-gray-700">Seu nome<input className="input-field mt-1 font-normal text-base" autoComplete="name" value={form.nome} onChange={e => setForm(f => ({ ...f, nome: e.target.value }))} required minLength={2} maxLength={80}/></label>
@@ -94,6 +120,7 @@ export default function Indique() {
       <label className="block text-sm font-semibold text-gray-700">E-mail<input className="input-field mt-1 font-normal text-base" type="email" autoComplete="email" placeholder="voce@email.com" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required maxLength={120}/></label>
       <button disabled={salvando} className="btn-primary w-full py-3.5 text-base font-bold disabled:opacity-60">{salvando ? 'Gerando...' : 'Pegar meu link'}</button>
       <p className="text-xs text-gray-500 text-center">Não precisa criar conta. Vamos chamar você no WhatsApp para combinar o Pix.</p>
+      <button type="button" onClick={() => setRecuperar(true)} className="block mx-auto text-sm font-semibold text-primary-600 underline underline-offset-2">Já pegou seu link antes? Recuperar pelo WhatsApp</button>
     </form>}
 
     <p className="text-center text-xs text-gray-500">
