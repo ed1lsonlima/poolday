@@ -44,23 +44,68 @@ const FLOATING_BUBBLES = (() => {
     duration: Math.round(12 + r() * 16),
     delay: -Math.round(r() * 20),
     opacity: +(0.12 + r() * 0.16).toFixed(2),
-    dx: `${Math.round(r() * 48 - 24)}px`,
-    dy: `${Math.round(r() * 48 - 24)}px`,
   }))
 })()
 
+/* Cada bolha espalhada ganha um caminho próprio, sorteado a cada visita:
+   a soma de ondas com velocidades diferentes nunca se repete, então ela
+   vaga de verdade, sem rumo, em vez de repetir o mesmo desenho. */
+function caminhoAleatorio() {
+  const r = Math.random
+  const onda = (amp) => ({ amp: amp * (0.5 + r() * 0.5), vel: 0.08 + r() * 0.22, fase: r() * Math.PI * 2 })
+  const alcance = 25 + r() * 45
+  return {
+    x: [onda(alcance), onda(alcance * 0.5), onda(alcance * 0.25)],
+    y: [onda(alcance), onda(alcance * 0.5), onda(alcance * 0.25)],
+  }
+}
+const somaOndas = (ondas, t) => ondas.reduce((total, o) => total + o.amp * Math.sin(o.vel * t + o.fase), 0)
+
+function useBolhasVagando(caixaRef) {
+  useEffect(() => {
+    const caixa = caixaRef.current
+    if (!caixa) return undefined
+    const bolhas = [...caixa.querySelectorAll('.bubble-float')]
+    const caminhos = bolhas.map(caminhoAleatorio)
+    // Quem pediu menos movimento no aparelho ainda vê as bolhas vagando, só que bem devagar.
+    const calmo = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const ritmo = calmo ? 0.35 : 1
+    let visivel = true
+    let quadro = 0
+    const inicio = performance.now()
+    const mover = (agora) => {
+      const t = ((agora - inicio) / 1000) * ritmo
+      bolhas.forEach((el, i) => {
+        const c = caminhos[i]
+        el.style.transform = `translate3d(${somaOndas(c.x, t).toFixed(1)}px, ${somaOndas(c.y, t).toFixed(1)}px, 0)`
+      })
+      quadro = visivel ? requestAnimationFrame(mover) : 0
+    }
+    // Só anima enquanto o topo aparece na tela.
+    const olho = new IntersectionObserver(([e]) => {
+      visivel = e.isIntersecting
+      if (visivel && !quadro) quadro = requestAnimationFrame(mover)
+    })
+    olho.observe(caixa)
+    quadro = requestAnimationFrame(mover)
+    return () => { olho.disconnect(); cancelAnimationFrame(quadro) }
+  }, [caixaRef])
+}
+
 function HeroBubbles() {
+  const caixaRef = useRef(null)
+  useBolhasVagando(caixaRef)
   return (
-    <div className="hero-bubbles" aria-hidden="true">
+    <div className="hero-bubbles" aria-hidden="true" ref={caixaRef}>
       {FLOATING_BUBBLES.map((b, i) => (
         <span
           key={`f${i}`}
           className="bubble-float"
           style={{
             width: b.size, height: b.size, top: b.top, left: b.left,
-            animationDuration: `${b.duration}s, ${Math.round(b.duration * 0.66)}s`,
-            animationDelay: `${b.delay}s, ${b.delay * 0.5}s`,
-            '--bubble-opacity': b.opacity, '--dx': b.dx, '--dy': b.dy,
+            animationDuration: `${Math.round(b.duration * 0.66)}s`,
+            animationDelay: `${b.delay * 0.5}s`,
+            '--bubble-opacity': b.opacity,
           }}
         />
       ))}
