@@ -2,8 +2,9 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
   Search, MapPin, Shield, Star, ChevronRight,
-  CreditCard, CheckCircle, DollarSign, Users,
-  Calendar, ChevronDown, FileText, Gift, Link2, Send, BadgeCheck
+  CreditCard, DollarSign, Users,
+  Calendar, ChevronDown, FileText, Gift, Link2, Send, BadgeCheck,
+  Waves, Trees, LayoutGrid
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useClientesAbertos } from '../lib/clientesAbertos'
@@ -166,9 +167,9 @@ const FAQS = [
 ]
 
 const SPACE_TYPES = [
-  { id: '',           label: 'Todos os espaços',     emoji: '🌐' },
-  { id: 'pool',       label: 'Piscina',              emoji: '🏊' },
-  { id: 'chacara',    label: 'Chácara',              emoji: '🌿' },
+  { id: '',        label: 'Todos',   icon: LayoutGrid },
+  { id: 'pool',    label: 'Piscina', icon: Waves },
+  { id: 'chacara', label: 'Chácara', icon: Trees },
 ]
 
 /* Revela o bloco quando ele entra na tela. Observa uma vez e desliga —
@@ -260,7 +261,6 @@ export default function Home() {
   const [cidadeSel, setCidadeSel] = useState(null)
   const [date, setDate]       = useState('')
   const [typeIdx, setTypeIdx] = useState(0)
-  const [typeOpen, setTypeOpen] = useState(false)
   const [featured, setFeatured] = useState([])
   const [loadingFeatured, setLoadingFeatured] = useState(true)
   const [reviews, setReviews] = useState([])
@@ -294,14 +294,6 @@ export default function Home() {
       })
   }, [])
 
-  // Fecha o dropdown com ESC
-  useEffect(() => {
-    if (!typeOpen) return
-    const onKey = e => { if (e.key === 'Escape') setTypeOpen(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [typeOpen])
-
   async function handleSearch(e) {
     e.preventDefault()
     const params = new URLSearchParams()
@@ -329,7 +321,7 @@ export default function Home() {
         </div>
         <HeroOnda />
 
-        <div className="relative max-w-xl mx-auto text-center">
+        <div className="relative max-w-xl md:max-w-5xl mx-auto text-center">
           <h1 className="text-4xl font-extrabold text-white leading-tight mb-3 drop-shadow">
             Encontre a piscina perfeita<br/>para o seu dia
           </h1>
@@ -340,83 +332,65 @@ export default function Home() {
           </p>
 
           {clientesAbertos === null ? (
-            <div className="skeleton h-72 w-full rounded-3xl opacity-60" />
+            <div className="skeleton h-72 md:h-28 w-full rounded-3xl opacity-60" />
           ) : fechado ? (
-            <div className="shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] rounded-2xl">
+            <div className="shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] rounded-2xl max-w-xl mx-auto">
               <ListaEspera />
             </div>
           ) : (
-            <form onSubmit={handleSearch} className="bg-white/95 backdrop-blur rounded-3xl shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] ring-1 ring-white/40 text-left">
-              <div className="flex items-center gap-3 px-5 py-4 border-b border-gray-100 rounded-t-3xl transition-colors focus-within:bg-primary-50/40">
-                <div className="w-10 h-10 bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl flex items-center justify-center shrink-0">
-                  <MapPin size={18} className="text-primary-500" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <label htmlFor="home-city" className="text-xs font-bold text-gray-400 uppercase tracking-wide">Qual cidade?</label>
+            <form onSubmit={handleSearch} className="bg-white rounded-3xl p-5 md:p-4 shadow-[0_20px_60px_-15px_rgba(11,63,114,0.6)] text-left grid gap-4 md:gap-3 md:grid-cols-[minmax(0,1.2fr)_auto_minmax(13rem,1fr)_auto] md:items-end">
+              {/* Cidade */}
+              <div className="min-w-0">
+                <label htmlFor="home-city" className="block text-sm font-semibold text-gray-700 mb-1.5">Para onde?</label>
+                <div className="flex items-center gap-3 w-full bg-white border-2 border-gray-200 rounded-2xl px-4 py-3 transition-colors hover:border-primary-300 focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-100">
+                  <MapPin size={20} className="text-primary-500 shrink-0" />
                   <CidadeBusca
                     id="home-city"
                     texto={city}
                     onTexto={texto => { setCity(texto); setCidadeSel(null) }}
                     onEscolher={setCidadeSel}
                     autoEscolherAoSair={false}
-                    inputClassName="w-full text-base text-gray-800 outline-none mt-0.5 placeholder:text-gray-400 placeholder:font-normal bg-transparent"
+                    className="flex-1 min-w-0"
+                    inputClassName="w-full text-base text-gray-900 outline-none bg-transparent placeholder:text-gray-500"
                     placeholder="Digite a cidade"
                   />
                 </div>
-                <Search size={18} className="text-gray-300 shrink-0" />
               </div>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setTypeOpen(!typeOpen)}
-                  aria-expanded={typeOpen}
-                  aria-haspopup="listbox"
-                  className="w-full flex items-center gap-3 px-5 py-4 border-b border-gray-100 hover:bg-primary-50/40 transition-colors"
-                >
-                  <div className="w-10 h-10 bg-gradient-to-br from-primary-50 to-primary-100 rounded-xl flex items-center justify-center shrink-0 text-lg">
-                    {SPACE_TYPES[typeIdx].emoji}
-                  </div>
-                  <div className="flex-1 text-left min-w-0">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide">Tipo de espaço</p>
-                    <p className="text-base text-gray-800 mt-0.5 font-medium">{SPACE_TYPES[typeIdx].label}</p>
-                  </div>
-                  <ChevronDown size={16} className={`text-gray-400 transition-transform duration-200 shrink-0 ${typeOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {typeOpen && (
-                  <div role="listbox" className="dropdown-panel relative z-10 bg-white border-y border-gray-100 px-3 py-3">
-                    <p className="px-2 pb-2 text-xs font-bold text-gray-400 uppercase tracking-wide">Selecione o tipo de espaço</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {SPACE_TYPES.map((t, i) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          role="option"
-                          aria-selected={typeIdx === i}
-                          onClick={() => { setTypeIdx(i); setTypeOpen(false) }}
-                          className={`w-full flex items-center gap-3 text-left px-3 py-3 rounded-xl text-sm transition-colors ${typeIdx === i ? 'bg-primary-50 text-primary-600 font-semibold ring-1 ring-primary-100' : 'text-gray-700 bg-gray-50 hover:bg-gray-100'}`}
-                        >
-                          <span className="text-lg">{t.emoji}</span>
-                          <span className="flex-1">{t.label}</span>
-                          {typeIdx === i && <CheckCircle size={15} className="text-primary-500 shrink-0" />}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              {/* Tipo de espaço */}
+              <div>
+                <span id="home-tipo" className="block text-sm font-semibold text-gray-700 mb-1.5">Tipo de espaço</span>
+                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="home-tipo">
+                  {SPACE_TYPES.map((t, i) => {
+                    const ativo = typeIdx === i
+                    const Icone = t.icon
+                    return (
+                      <button
+                        key={t.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={ativo}
+                        onClick={() => setTypeIdx(i)}
+                        className={`flex flex-col md:flex-row items-center justify-center gap-1 md:gap-1.5 py-3 md:px-3 md:h-[52px] rounded-2xl border-2 text-sm font-semibold transition-colors ${ativo ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-700 hover:border-primary-300'}`}
+                      >
+                        <Icone size={20} className={ativo ? 'text-primary-600' : 'text-gray-500'} />
+                        {t.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
 
-              <div className="border-b border-gray-100 px-5 py-3">
-                <p className="block text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Data</p>
+              {/* Data */}
+              <div className="busca-data min-w-0">
+                <span className="block text-sm font-semibold text-gray-700 mb-1.5">Quando?</span>
                 <DatePicker value={date} onChange={setDate} />
               </div>
 
-              <div className="px-4 py-4 rounded-b-3xl">
-                <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 shadow-lg shadow-primary-500/30 hover:shadow-primary-600/40 transition-shadow">
-                  <Search size={18} />
-                  <span className="font-bold">Buscar</span>
-                </button>
-              </div>
+              <button type="submit" className="btn-primary w-full md:w-auto md:h-[52px] md:px-6 flex items-center justify-center gap-2 py-4 text-base shadow-lg shadow-primary-500/30">
+                <Search size={20} />
+                <span className="font-bold">Buscar<span className="md:hidden"> espaços</span></span>
+              </button>
             </form>
           )}
         </div>

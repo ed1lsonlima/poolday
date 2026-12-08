@@ -300,3 +300,15 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-luz, .hero-onda svg { animation: none; }
 }
+
+/* Campo de data do card de busca: mesma cara das outras caixas do card */
+.busca-data .input-field {
+  border-width: 2px;
+  border-radius: 1rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  min-height: 52px;
+  color: #111827;
+}
+.busca-data .input-field:hover { border-color: #77a5e7; }
+.busca-data .input-field span.text-gray-500 { color: #6b7280; }

@@ -19,7 +19,7 @@ export function normalizeBookingDate(value) {
 
 // Seletor de data PT-BR que mostra visualmente os dias indisponiveis
 // (bloqueados, ja reservados, dias que o anfitriao nao atende, e datas passadas).
-export default function BookingCalendar({ value, onChange, availableWeekdays, unavailableDates }) {
+export default function BookingCalendar({ value, onChange, availableWeekdays, unavailableDates, legenda = true, semMoldura = false }) {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const selectedValue = normalizeBookingDate(value)
   const initial = (selectedValue && parseLocalDate(selectedValue)) || today
@@ -43,17 +43,17 @@ export default function BookingCalendar({ value, onChange, availableWeekdays, un
   const nextMonth = () => setView(v => (v.m === 11 ? { y: v.y + 1, m: 0 } : { y: v.y, m: v.m + 1 }))
 
   return (
-    <div className="booking-calendar border border-primary-100 bg-white rounded-2xl p-3 sm:p-4 select-none">
+    <div className={`booking-calendar bg-white select-none ${semMoldura ? '' : 'border border-gray-100 shadow-sm rounded-2xl p-3 sm:p-4'}`}>
       <div className="flex items-center justify-between mb-3">
         <button type="button" onClick={prevMonth} disabled={isPastMonth} aria-label="Mês anterior"
-          className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"><ChevronLeft size={18} /></button>
-        <span aria-live="polite" className="font-bold text-gray-800">{MONTHS[view.m]} <span className="font-normal text-gray-400">{view.y}</span></span>
+          className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-primary-300 hover:text-primary-600 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:border-gray-200"><ChevronLeft size={18} /></button>
+        <span aria-live="polite" className="font-extrabold text-lg text-gray-900">{MONTHS[view.m]} <span className="font-medium text-gray-400">{view.y}</span></span>
         <button type="button" onClick={nextMonth} aria-label="Próximo mês"
-          className="p-1.5 rounded-lg hover:bg-gray-100"><ChevronRight size={18} /></button>
+          className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:border-primary-300 hover:text-primary-600"><ChevronRight size={18} /></button>
       </div>
 
       <div className="grid grid-cols-7 gap-1 mb-1">
-        {WEEKDAYS.map((w, i) => <div key={i} className="text-center text-[11px] font-semibold text-gray-400 py-1">{w}</div>)}
+        {WEEKDAYS.map((w, i) => <div key={i} className={`text-center text-[11px] font-bold uppercase tracking-wide py-1 ${i === 0 || i === 6 ? 'text-primary-500' : 'text-gray-400'}`}>{w}</div>)}
       </div>
 
       <div key={`${view.y}-${view.m}`} className="calendar-month grid grid-cols-7 gap-1">
@@ -66,25 +66,28 @@ export default function BookingCalendar({ value, onChange, availableWeekdays, un
           const isBlocked = !!unavailableDates?.has(iso)
           const disabled = isPast || notServed || isBlocked
           const isSelected = selectedValue === iso
+          const isToday = dateObj.getTime() === today.getTime()
+          const fimDeSemana = dateObj.getDay() === 0 || dateObj.getDay() === 6
           const cls = isSelected
-            ? 'bg-primary-500 text-white shadow-md shadow-primary-100'
+            ? 'bg-gradient-to-br from-primary-500 to-primary-600 text-white shadow-lg shadow-primary-500/30 scale-105'
             : disabled
-              ? 'text-gray-300 cursor-not-allowed line-through'
-              : `text-gray-700 hover:bg-primary-50 hover:text-primary-600 ${dateObj.getTime() === today.getTime() ? 'ring-1 ring-inset ring-primary-300' : 'bg-gray-50/70'}`
+              ? `text-gray-300 cursor-not-allowed ${isPast ? '' : 'line-through'}`
+              : `hover:bg-primary-50 hover:text-primary-700 ${fimDeSemana ? 'text-primary-600' : 'text-gray-800'} ${isToday ? 'ring-2 ring-inset ring-primary-200' : ''}`
           return (
             <button key={i} type="button" disabled={disabled} aria-pressed={isSelected} aria-label={`${dateObj.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${disabled ? ', indisponível' : ''}`} onClick={() => onChange(iso)}
               title={isBlocked ? 'Data indisponível' : notServed ? 'O anfitrião não atende neste dia' : ''}
-              className={`aspect-square min-h-9 rounded-xl text-sm font-semibold flex items-center justify-center transition-all duration-150 focus-visible:outline-primary-500 active:scale-95 ${cls}`}>
+              className={`relative aspect-square min-h-9 rounded-full text-sm font-semibold flex items-center justify-center transition-all duration-150 focus-visible:outline-primary-500 active:scale-95 ${cls}`}>
               {d}
+              {isToday && !isSelected && <span className="absolute bottom-1 w-1 h-1 rounded-full bg-primary-500" aria-hidden="true" />}
             </button>
           )
         })}
       </div>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[11px] text-gray-400">
+      {legenda && <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-[11px] text-gray-400">
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-primary-500 inline-block" /> Selecionado</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-gray-200 inline-block" /> Indisponível</span>
-      </div>
+      </div>}
     </div>
   )
 }
