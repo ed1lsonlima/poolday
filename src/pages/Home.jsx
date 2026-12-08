@@ -8,6 +8,8 @@ import {
 import { supabase } from '../lib/supabase'
 import { useClientesAbertos } from '../lib/clientesAbertos'
 import ListaEspera from '../components/common/ListaEspera'
+import CidadeBusca from '../components/common/CidadeBusca'
+import { carregarCidades, melhorCidade } from '../lib/cidades'
 import PropertyCard from '../components/common/PropertyCard'
 import DatePicker from '../components/common/DatePicker'
 import { withReviewAuthors } from '../lib/publicProfiles'
@@ -210,6 +212,7 @@ function initialsOf(name = '') {
 export default function Home() {
   const clientesAbertos = useClientesAbertos()
   const [city, setCity]       = useState('')
+  const [cidadeSel, setCidadeSel] = useState(null)
   const [date, setDate]       = useState('')
   const [typeIdx, setTypeIdx] = useState(0)
   const [typeOpen, setTypeOpen] = useState(false)
@@ -254,10 +257,14 @@ export default function Home() {
     return () => window.removeEventListener('keydown', onKey)
   }, [typeOpen])
 
-  function handleSearch(e) {
+  async function handleSearch(e) {
     e.preventDefault()
     const params = new URLSearchParams()
-    if (city.trim()) params.set('cidade', city.trim())
+    // Usa a cidade escolhida na lista; se a pessoa só digitou, o site descobre qual cidade ela quis dizer.
+    let escolhida = cidadeSel
+    if (!escolhida && city.trim()) escolhida = melhorCidade(await carregarCidades().catch(() => []), city)
+    if (escolhida) { params.set('cidade', escolhida.nome); params.set('uf', escolhida.uf) }
+    else if (city.trim()) params.set('cidade', city.trim())
     if (SPACE_TYPES[typeIdx].id) params.set('tipo', SPACE_TYPES[typeIdx].id)
     if (date) params.set('data', date)
     navigate(`/explorar?${params.toString()}`)
@@ -301,13 +308,14 @@ export default function Home() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <label htmlFor="home-city" className="text-xs font-bold text-gray-400 uppercase tracking-wide">Qual cidade?</label>
-                  <input
+                  <CidadeBusca
                     id="home-city"
-                    autoComplete="address-level2"
-                    className="w-full text-base text-gray-800 outline-none mt-0.5 placeholder:text-gray-400 placeholder:font-normal bg-transparent"
+                    texto={city}
+                    onTexto={texto => { setCity(texto); setCidadeSel(null) }}
+                    onEscolher={setCidadeSel}
+                    autoEscolherAoSair={false}
+                    inputClassName="w-full text-base text-gray-800 outline-none mt-0.5 placeholder:text-gray-400 placeholder:font-normal bg-transparent"
                     placeholder="Digite a cidade"
-                    value={city}
-                    onChange={e => setCity(e.target.value)}
                   />
                 </div>
                 <Search size={18} className="text-gray-300 shrink-0" />

@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useClientesAbertos } from '../lib/clientesAbertos'
 import ListaEspera from '../components/common/ListaEspera'
+import CidadeBusca from '../components/common/CidadeBusca'
+import { carregarCidades, melhorCidade } from '../lib/cidades'
 import PropertyCard from '../components/common/PropertyCard'
 import DatePicker from '../components/common/DatePicker'
 import { normalizeBookingDate } from '../components/common/BookingCalendar'
@@ -41,6 +43,7 @@ export default function Explore() {
 
   const [filters, setFilters] = useState({
     cidade: params.get('cidade') || '',
+    uf: params.get('uf') || '',
     tipo: params.get('tipo') || '',
     date: normalizeBookingDate(params.get('data')),
     maxPrice: params.get('maxPrice') || '',
@@ -61,6 +64,7 @@ export default function Explore() {
     }
     setFilters({
       cidade: params.get('cidade') || '',
+      uf: params.get('uf') || '',
       tipo: params.get('tipo') || '',
       date,
       maxPrice: params.get('maxPrice') || '',
@@ -79,7 +83,15 @@ export default function Explore() {
       const tipo = params.get('tipo')
       const date = normalizeBookingDate(params.get('data'))
 
-      if (cidade) query = query.ilike('city', `%${cidade}%`)
+      // Entende acento, maiúscula e erro de digitação: troca o texto pela cidade certa do IBGE.
+      const uf = params.get('uf')
+      if (cidade) {
+        const certa = uf ? { nome: cidade, uf } : melhorCidade(await carregarCidades().catch(() => []), cidade)
+        if (certa) {
+          query = query.ilike('city', certa.nome.replace(/[%_]/g, ''))
+          if (uf) query = query.eq('state', uf)
+        } else query = query.ilike('city', `%${cidade.replace(/[%_]/g, '')}%`)
+      }
       if (tipo) query = query.eq('type', tipo)
 
       const [propertiesResult, availabilityResult] = await Promise.all([
@@ -127,6 +139,7 @@ export default function Explore() {
   function pushFilters(next) {
     const p = new URLSearchParams()
     if (next.cidade?.trim()) p.set('cidade', next.cidade.trim())
+    if (next.cidade?.trim() && next.uf) p.set('uf', next.uf)
     if (next.tipo) p.set('tipo', next.tipo)
     const date = normalizeBookingDate(next.date)
     if (date) p.set('data', date)
@@ -141,7 +154,7 @@ export default function Explore() {
   }
 
   function clearFilters() {
-    setFilters({ cidade: '', tipo: '', date: '', maxPrice: '' })
+    setFilters({ cidade: '', uf: '', tipo: '', date: '', maxPrice: '' })
     setParams(new URLSearchParams())
     setShowFilters(false)
   }
@@ -160,19 +173,21 @@ export default function Explore() {
         <div className="max-w-6xl mx-auto px-4 py-3 flex gap-2">
           <div className="flex-1 flex items-center gap-2 bg-gray-50 rounded-xl px-4 py-2.5 border border-gray-200 focus-within:border-primary-400 focus-within:bg-white transition-colors">
             <Search size={18} className="text-gray-400 shrink-0" />
-            <input
-              aria-label="Buscar por cidade"
-              autoComplete="address-level2"
-              className="flex-1 bg-transparent outline-none text-sm text-gray-700 placeholder:text-gray-400"
+            <CidadeBusca
+              className="flex-1 min-w-0"
+              ariaLabel="Buscar por cidade"
+              inputClassName="w-full bg-transparent outline-none text-sm text-gray-700 placeholder:text-gray-400"
               placeholder="Buscar por cidade..."
-              value={filters.cidade}
-              onChange={e => setFilters({ ...filters, cidade: e.target.value })}
-              onKeyDown={e => e.key === 'Enter' && applyFilters(e)}
+              texto={filters.cidade}
+              onTexto={texto => setFilters(f => ({ ...f, cidade: texto, uf: '' }))}
+              onEscolher={c => { const next = { ...filters, cidade: c.nome, uf: c.uf }; setFilters(next); pushFilters(next) }}
+              onEnter={c => { if (!c) pushFilters(filters) }}
+              autoEscolherAoSair={false}
             />
             {filters.cidade && (
               <button
                 type="button"
-                onClick={() => { const next = { ...filters, cidade: '' }; setFilters(next); pushFilters(next) }}
+                onClick={() => { const next = { ...filters, cidade: '', uf: '' }; setFilters(next); pushFilters(next) }}
                 aria-label="Limpar cidade"
                 className="text-gray-300 hover:text-gray-500 transition-colors shrink-0"
               >

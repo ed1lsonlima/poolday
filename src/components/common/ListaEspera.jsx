@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BellRing, Waves } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import CidadeBusca from './CidadeBusca'
 
 const ERROS = {
   NOME_INVALIDO: 'Informe seu nome.',
@@ -34,7 +35,7 @@ export default function ListaEspera({ compacto = false }) {
     <div className="grid sm:grid-cols-3 gap-2">
       <input className="input-field" placeholder="Seu nome" autoComplete="name" value={form.nome} onChange={e => setForm({ ...form, nome: e.target.value })} required maxLength={80}/>
       <input className="input-field" placeholder="WhatsApp com DDD" type="tel" autoComplete="tel" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} required/>
-      <input className="input-field" placeholder="Sua cidade (opcional)" value={form.cidade} onChange={e => setForm({ ...form, cidade: e.target.value })} maxLength={80}/>
+      <CidadeBusca texto={form.cidade} onTexto={cidade => setForm(f => ({ ...f, cidade }))} onEscolher={c => setForm(f => ({ ...f, cidade: `${c.nome}, ${c.uf}` }))} placeholder="Sua cidade (opcional)" ariaLabel="Sua cidade"/>
     </div>
     {erro && <p className="text-sm text-red-600">{erro}</p>}
     <div className="flex flex-wrap items-center gap-3">
