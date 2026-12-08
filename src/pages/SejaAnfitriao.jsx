@@ -2,7 +2,7 @@ import { forwardRef, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Waves, Trees, CalendarDays, Link2, CheckCircle2, Search, MessageCircle, UserPlus, Camera,
-  LayoutDashboard, ShieldCheck, Check, ArrowRight, Sparkles,
+  LayoutDashboard, ShieldCheck, Check, ArrowRight, SlidersHorizontal, Receipt,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { supabase } from '../lib/supabase'
@@ -64,7 +64,7 @@ const VANTAGENS = [
   { icon: CalendarDays, titulo: 'Agenda sempre em dia', texto: 'Você marca os dias em que recebe. Dia reservado sai da agenda sozinho. Nada de reservar o mesmo dia duas vezes.' },
   { icon: LayoutDashboard, titulo: 'Tudo num lugar só', texto: 'Reservas, pagamentos e conversas com clientes ficam no seu painel, e não espalhados em prints e anotações.' },
   { icon: ShieldCheck, titulo: 'Reserva paga e garantida', texto: 'O cliente paga a diária pelo site para reservar. Reserva paga não é cancelada, e o endereço só aparece depois do pagamento.' },
-  { icon: Sparkles, titulo: 'Grátis para anunciar', texto: 'Sem mensalidade. As 3 primeiras reservas não têm taxa; depois, o PoolDay fica com 15% da diária.' },
+  { icon: SlidersHorizontal, titulo: 'Você decide tudo', texto: 'Preço da diária, dias, horário, limite de pessoas e regras da casa. Quer usar o espaço num dia? É só bloquear.' },
 ]
 
 const maskWhats = (v) => {
@@ -228,6 +228,29 @@ export default function SejaAnfitriao() {
               <p className="mt-1.5 text-gray-600 leading-relaxed">{texto}</p></div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* A taxa, explicada direito: o anfitrião pode repassar */}
+      <section className="max-w-6xl mx-auto px-5 pb-14 md:pb-20">
+        <div className="rounded-3xl bg-gradient-to-br from-primary-600 to-primary-500 text-white p-6 md:p-10 grid md:grid-cols-[1.2fr_1fr] gap-8 items-center shadow-xl shadow-primary-900/10">
+          <div>
+            <span className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-sm font-semibold"><Receipt size={15} /> E a taxa?</span>
+            <h2 className="mt-4 text-2xl md:text-4xl font-extrabold tracking-tight">Anunciar é grátis. E a taxa, você pode repassar</h2>
+            <p className="mt-3 text-white/90 text-lg leading-relaxed">
+              Sem mensalidade. As 3 primeiras reservas não têm taxa nenhuma. Depois, o PoolDay fica com 15% da diária, mas você pode colocar esse valor no preço e continuar recebendo o mesmo de sempre.
+            </p>
+            <p className="mt-3 text-white/80">Na hora de pôr o preço, o site mostra quanto você recebe. Depois das 3 primeiras reservas, ele sugere o valor certo para repassar.</p>
+          </div>
+          <div className="rounded-2xl bg-white text-gray-900 p-5 md:p-6">
+            <p className="text-sm font-semibold text-gray-500">Exemplo: você quer receber R$ 400</p>
+            <div className="mt-4 space-y-3 text-[15px]">
+              <div className="flex justify-between gap-3"><span className="text-gray-600">Diária anunciada</span><b>R$ 470,59</b></div>
+              <div className="flex justify-between gap-3"><span className="text-gray-600">Taxa do PoolDay (15%)</span><b className="text-gray-500">− R$ 70,59</b></div>
+              <div className="flex justify-between gap-3 border-t border-gray-100 pt-3"><span className="font-semibold text-emerald-700">Você recebe</span><b className="text-emerald-700 text-lg">R$ 400,00</b></div>
+            </div>
+            <p className="mt-4 text-xs text-gray-400">Nas 3 primeiras reservas, você recebe a diária inteira. Valores antes das tarifas do Mercado Pago.</p>
+          </div>
         </div>
       </section>
 

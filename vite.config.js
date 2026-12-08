@@ -35,7 +35,7 @@ const ESTILO = 'font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;p
 const ANFITRIAO_TEXTO = `<main style="${ESTILO}">
       <h1>Anuncie sua piscina ou chácara para aluguel por diária</h1>
       <p>Seu espaço com página própria: fotos, comodidades, regras, preço e os dias livres num link só. O cliente vê tudo sozinho, e você para de responder as mesmas perguntas no Instagram.</p>
-      <p>Agenda sempre em dia, reservas e conversas num lugar só. Grátis para anunciar e sem mensalidade; 0% de taxa nas 3 primeiras reservas, depois 15% da diária.</p>
+      <p>Agenda sempre em dia, reservas e conversas num lugar só. Grátis para anunciar e sem mensalidade; 0% de taxa nas 3 primeiras reservas; depois, 15% da diária, que você pode repassar no preço.</p>
       <p><a href="/cadastro?role=host">Cadastrar meu espaço grátis</a></p>
     </main>`
 const INDIQUE_TEXTO = `<main style="${ESTILO}">
