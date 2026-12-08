@@ -11,7 +11,7 @@ import { withReviewAuthors } from '../lib/publicProfiles'
 import { publicFirstName } from '../lib/propertySafety'
 import { paymentPlanForDate } from '../lib/bookingPolicy'
 
-const amenityIcons = { 'Piscina': '🏊', 'Wi-Fi': '📶', 'Estacionamento': '🚗', 'Churrasqueira': '🍖', 'Spa': '🛁', 'Toalhas': '🛁', 'Drinks': '🥤', 'Vista mar': '🌊', 'Jardim': '🌿', 'Deck': '🪵' }
+const amenityIcons = { 'Banheiro': '🚻', 'Área coberta': '⛱️', 'Piscina': '🏊', 'Wi-Fi': '📶', 'Estacionamento': '🚗', 'Churrasqueira': '🍖', 'Spa': '🛁', 'Toalhas': '🛁', 'Drinks': '🥤', 'Vista mar': '🌊', 'Jardim': '🌿', 'Deck': '🪵' }
 
 export default function PropertyDetail() {
   const { id } = useParams()
@@ -41,9 +41,10 @@ export default function PropertyDetail() {
     return () => { propertyRequest.current++ }
   }, [id])
   useEffect(() => { if (user && property) checkFavorite() }, [user, property])
-  useEffect(() => { if (property) fetchUnavailable() }, [property])
+  useEffect(() => { if (property && property.id !== 'exemplo') fetchUnavailable() }, [property])
   useEffect(() => {
     if (!property) { setQuote(null); return }
+    if (property.id === 'exemplo') { setQuote(null); setQuoteLoading(false); return }
     const controller = new AbortController()
     setQuote(null)
     setQuoteLoading(true)
@@ -70,6 +71,12 @@ export default function PropertyDetail() {
   }, [lightbox])
 
   async function fetchProperty(request) {
+    // Só no ambiente local: /espaco/exemplo mostra um espaço fictício para fotos de divulgação.
+    if (import.meta.env.DEV && id === 'exemplo') {
+      const { espacoExemplo, anfitriaoExemplo } = await import('../dev/espacoExemplo')
+      setProperty(espacoExemplo); setHost(anfitriaoExemplo); setLoading(false)
+      return
+    }
     const { data } = await supabase.from('property_listings').select('*').eq('id', id).single()
     if (request !== propertyRequest.current) return
     if (!data) { navigate('/explorar'); return }

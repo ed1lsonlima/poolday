@@ -30,12 +30,12 @@ const INDIQUE_TITULO = 'Indique um anfitrião: R$ 30 quando o espaço for aprova
 const INDIQUE_DESCRICAO = 'Conhece alguém que aluga piscina ou chácara? Indique e ganhe R$ 30 no Pix quando o espaço dele for cadastrado completo e aprovado no PoolDay.'
 
 const ANFITRIAO_TITULO = 'Anuncie sua Piscina ou Chácara por Diária | PoolDay'
-const ANFITRIAO_DESCRICAO = 'Ganhe dinheiro alugando sua piscina ou chácara por diária. Cadastro grátis, sem mensalidade e 0% de taxa nas 3 primeiras reservas. O dinheiro cai no seu Mercado Pago.'
+const ANFITRIAO_DESCRICAO = 'Página própria para a sua piscina ou chácara, com fotos, comodidades, regras e agenda dos dias livres. Pare de responder as mesmas perguntas no Instagram. Grátis para anunciar.'
 const ESTILO = 'font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:48px 20px;text-align:center;color:#1f2937'
 const ANFITRIAO_TEXTO = `<main style="${ESTILO}">
       <h1>Anuncie sua piscina ou chácara para aluguel por diária</h1>
-      <p>Cadastro grátis e sem mensalidade. Você escolhe o preço e os dias, e o dinheiro cai direto na sua conta do Mercado Pago.</p>
-      <p>0% de taxa nas 3 primeiras reservas. Depois, o PoolDay fica com 15% da diária. Reserva paga não é cancelada, e o endereço só aparece para o cliente depois do pagamento.</p>
+      <p>Seu espaço com página própria: fotos, comodidades, regras, preço e os dias livres num link só. O cliente vê tudo sozinho, e você para de responder as mesmas perguntas no Instagram.</p>
+      <p>Agenda sempre em dia, reservas e conversas num lugar só. Grátis para anunciar e sem mensalidade; 0% de taxa nas 3 primeiras reservas, depois 15% da diária.</p>
       <p><a href="/cadastro?role=host">Cadastrar meu espaço grátis</a></p>
     </main>`
 const INDIQUE_TEXTO = `<main style="${ESTILO}">

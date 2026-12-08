@@ -54,7 +54,7 @@ const META = {
   '/entrar': ['Entrar — PoolDay', 'Entre na sua conta PoolDay.'],
   '/recuperar-senha': ['Recuperar senha — PoolDay', 'Receba um link seguro para redefinir sua senha.'],
   '/redefinir-senha': ['Redefinir senha — PoolDay', 'Cadastre uma nova senha para sua conta PoolDay.'],
-  '/seja-anfitriao': ['Anuncie sua Piscina ou Chácara por Diária | PoolDay', 'Ganhe dinheiro alugando sua piscina ou chácara por diária. Cadastro grátis, sem mensalidade e 0% de taxa nas 3 primeiras reservas.'],
+  '/seja-anfitriao': ['Anuncie sua Piscina ou Chácara por Diária | PoolDay', 'Página própria para a sua piscina ou chácara, com fotos, comodidades, regras e agenda dos dias livres. Pare de responder as mesmas perguntas no Instagram. Grátis para anunciar.'],
   '/indique': ['Indique um anfitrião: R$ 30 quando o espaço for aprovado — PoolDay', 'Conhece alguém que aluga piscina ou chácara? Indique e ganhe R$ 30 no Pix quando o espaço dele for cadastrado completo e aprovado no PoolDay.'],
   '/indique/painel': ['Minhas indicações — PoolDay', 'Acompanhe suas indicações de anfitriões no PoolDay.'],
   '/indique/regras': ['Regulamento: Indique um anfitrião — PoolDay', 'Regras do programa de indicação de anfitriões do PoolDay.'],
