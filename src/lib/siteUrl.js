@@ -26,11 +26,11 @@ export function authRedirectOrigin(location, siteUrl = DEFAULT_SITE_URL) {
   return (isLocal || isPreview) && location?.origin ? location.origin : site
 }
 
-export const SITE_PATHS = ['/', '/explorar', '/cadastro', '/seja-anfitriao', '/termos', '/privacidade', '/acordo-anfitriao', '/cancelamento']
+export const SITE_PATHS = ['/', '/explorar', '/seja-anfitriao', '/indique', '/cadastro', '/termos', '/privacidade', '/acordo-anfitriao', '/cancelamento']
 
 export function sitemapXml(siteUrl) {
   const site = normalizeSiteUrl(siteUrl)
-  const meta = { '/': ['daily', '1.0'], '/explorar': ['daily', '0.9'], '/cadastro': ['monthly', '0.5'], '/seja-anfitriao': ['monthly', '0.8'] }
+  const meta = { '/': ['daily', '1.0'], '/explorar': ['daily', '0.9'], '/cadastro': ['monthly', '0.5'], '/seja-anfitriao': ['weekly', '0.8'], '/indique': ['monthly', '0.6'] }
   const urls = SITE_PATHS.map(path => {
     const [freq, priority] = meta[path] || ['yearly', '0.2']
     return `  <url><loc>${site}${path}</loc><changefreq>${freq}</changefreq><priority>${priority}</priority></url>`
@@ -40,5 +40,5 @@ export function sitemapXml(siteUrl) {
 
 export function robotsTxt(siteUrl) {
   const site = normalizeSiteUrl(siteUrl)
-  return ['User-agent: *', 'Allow: /', 'Disallow: /anfitriao', 'Disallow: /perfil', 'Disallow: /reservas', 'Disallow: /favoritos', 'Disallow: /admin', 'Disallow: /indique-e-ganhe', 'Disallow: /api/', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n')
+  return ['User-agent: *', 'Allow: /', 'Disallow: /anfitriao', 'Disallow: /perfil', 'Disallow: /reservas', 'Disallow: /favoritos', 'Disallow: /admin', 'Disallow: /indique-e-ganhe', 'Disallow: /indique/painel', 'Disallow: /dono', 'Disallow: /painel', 'Disallow: /api/', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n')
 }

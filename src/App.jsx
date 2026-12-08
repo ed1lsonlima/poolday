@@ -46,15 +46,15 @@ function IrParaAreaDoDono({ destino }) {
 }
 
 const META = {
-  '/': ['PoolDay — Alugue Piscinas e Espaços de Lazer por Diária', 'Reserve piscinas, chácaras e espaços de lazer por diária com pagamento seguro.'],
+  '/': ['Aluguel de Piscina e Chácara por Diária | PoolDay', 'Alugue piscina ou chácara por diária para o seu dia de lazer com a família e os amigos. Veja fotos, escolha a data e pague com segurança pelo PoolDay.'],
   '/admin': ['Administração — PoolDay', 'Painel privado de administração da plataforma PoolDay.'],
   '/painel': ['Painel do dono — PoolDay', 'Painel privado com os números do PoolDay.'],
-  '/explorar': ['Explorar espaços — PoolDay', 'Encontre piscinas e espaços de lazer disponíveis para reservar por diária.'],
+  '/explorar': ['Piscinas e Chácaras para Alugar por Diária | PoolDay', 'Veja piscinas e chácaras disponíveis para alugar por diária. Escolha a cidade e a data e reserve com pagamento seguro.'],
   '/cadastro': ['Criar conta — PoolDay', 'Crie sua conta no PoolDay para reservar ou anunciar um espaço.'],
   '/entrar': ['Entrar — PoolDay', 'Entre na sua conta PoolDay.'],
   '/recuperar-senha': ['Recuperar senha — PoolDay', 'Receba um link seguro para redefinir sua senha.'],
   '/redefinir-senha': ['Redefinir senha — PoolDay', 'Cadastre uma nova senha para sua conta PoolDay.'],
-  '/seja-anfitriao': ['Anuncie seu espaço — PoolDay', 'Anuncie gratuitamente e receba 100% do valor nas 3 primeiras reservas.'],
+  '/seja-anfitriao': ['Anuncie sua Piscina ou Chácara por Diária | PoolDay', 'Ganhe dinheiro alugando sua piscina ou chácara por diária. Cadastro grátis, sem mensalidade e 0% de taxa nas 3 primeiras reservas.'],
   '/indique': ['Indique um anfitrião: R$ 30 quando o espaço for aprovado — PoolDay', 'Conhece alguém que aluga piscina ou chácara? Indique e ganhe R$ 30 no Pix quando o espaço dele for cadastrado completo e aprovado no PoolDay.'],
   '/indique/painel': ['Minhas indicações — PoolDay', 'Acompanhe suas indicações de anfitriões no PoolDay.'],
   '/indique/regras': ['Regulamento: Indique um anfitrião — PoolDay', 'Regras do programa de indicação de anfitriões do PoolDay.'],

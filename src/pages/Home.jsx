@@ -327,8 +327,8 @@ export default function Home() {
           </h1>
           <p className="text-white/90 text-base mb-8 drop-shadow">
             {fechado
-              ? 'Piscinas e chácaras por diária, perto de você.'
-              : 'Reserve por diária, com segurança e sem complicação.'}
+              ? 'Aluguel de piscinas e chácaras por diária, perto de você.'
+              : 'Aluguel de piscinas e chácaras por diária, com pagamento seguro.'}
           </p>
 
           {clientesAbertos === null ? (

@@ -14,10 +14,14 @@ function siteUrlPlugin(siteUrl) {
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml(siteUrl) })
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) })
     },
-    // /indique ganha título e prévia próprios no WhatsApp, que não executa o JavaScript do site.
+    // /indique e /seja-anfitriao ganham título, prévia e texto próprios: o WhatsApp não executa o
+    // JavaScript do site, e o Google lê primeiro o HTML.
     writeBundle(options) {
       const index = join(options.dir, 'index.html')
-      if (existsSync(index)) writeFileSync(join(options.dir, 'indique.html'), indiqueHtml(readFileSync(index, 'utf8'), siteUrl))
+      if (!existsSync(index)) return
+      const html = readFileSync(index, 'utf8')
+      writeFileSync(join(options.dir, 'indique.html'), indiqueHtml(html, siteUrl))
+      writeFileSync(join(options.dir, 'seja-anfitriao.html'), anfitriaoHtml(html, siteUrl))
     },
   }
 }
@@ -25,16 +29,38 @@ function siteUrlPlugin(siteUrl) {
 const INDIQUE_TITULO = 'Indique um anfitrião: R$ 30 quando o espaço for aprovado — PoolDay'
 const INDIQUE_DESCRICAO = 'Conhece alguém que aluga piscina ou chácara? Indique e ganhe R$ 30 no Pix quando o espaço dele for cadastrado completo e aprovado no PoolDay.'
 
-export function indiqueHtml(html, siteUrl) {
+const ANFITRIAO_TITULO = 'Anuncie sua Piscina ou Chácara por Diária | PoolDay'
+const ANFITRIAO_DESCRICAO = 'Ganhe dinheiro alugando sua piscina ou chácara por diária. Cadastro grátis, sem mensalidade e 0% de taxa nas 3 primeiras reservas. O dinheiro cai no seu Mercado Pago.'
+const ESTILO = 'font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:48px 20px;text-align:center;color:#1f2937'
+const ANFITRIAO_TEXTO = `<main style="${ESTILO}">
+      <h1>Anuncie sua piscina ou chácara para aluguel por diária</h1>
+      <p>Cadastro grátis e sem mensalidade. Você escolhe o preço e os dias, e o dinheiro cai direto na sua conta do Mercado Pago.</p>
+      <p>0% de taxa nas 3 primeiras reservas. Depois, o PoolDay fica com 15% da diária. Reserva paga não é cancelada, e o endereço só aparece para o cliente depois do pagamento.</p>
+      <p><a href="/cadastro?role=host">Cadastrar meu espaço grátis</a></p>
+    </main>`
+const INDIQUE_TEXTO = `<main style="${ESTILO}">
+      <h1>Indique e ganhe R$ 30 no Pix</h1>
+      <p>${INDIQUE_DESCRICAO}</p>
+    </main>`
+
+// Copia o index.html trocando título, descrição, endereço, texto e dados estruturados da página.
+function paginaHtml(html, siteUrl, { caminho, titulo, descricao, texto }) {
+  const dados = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: titulo, description: descricao, url: `${siteUrl}${caminho}`, inLanguage: 'pt-BR' }, null, 2)
   return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${INDIQUE_TITULO}</title>`)
-    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${INDIQUE_DESCRICAO}$2`)
-    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${INDIQUE_TITULO}$2`)
-    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${INDIQUE_DESCRICAO}$2`)
-    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${INDIQUE_TITULO}$2`)
-    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${siteUrl}/indique$2`)
-    .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${siteUrl}/indique$2`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${titulo}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${descricao}$2`)
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${titulo}$2`)
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${descricao}$2`)
+    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${titulo}$2`)
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${descricao}$2`)
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${siteUrl}${caminho}$2`)
+    .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${siteUrl}${caminho}$2`)
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () => `<script type="application/ld+json">\n${dados}\n    </script>`)
+    .replace(/<!--seo-->[\s\S]*?<!--\/seo-->/, () => `<!--seo-->${texto}<!--/seo-->`)
 }
+
+export const indiqueHtml = (html, siteUrl) => paginaHtml(html, siteUrl, { caminho: '/indique', titulo: INDIQUE_TITULO, descricao: INDIQUE_DESCRICAO, texto: INDIQUE_TEXTO })
+export const anfitriaoHtml = (html, siteUrl) => paginaHtml(html, siteUrl, { caminho: '/seja-anfitriao', titulo: ANFITRIAO_TITULO, descricao: ANFITRIAO_DESCRICAO, texto: ANFITRIAO_TEXTO })
 
 // No ambiente local, /dono e /dono/... abrem a área do dono (em produção quem faz isso é o vercel.json).
 function areaDoDonoLocal() {
