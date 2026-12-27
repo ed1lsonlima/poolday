@@ -15,6 +15,13 @@
 //                          deixe em branco que usa onboarding@resend.dev
 // ============================================================================
 
+import crypto from 'crypto';
+
+// Tudo que vem do formulário é texto de desconhecido: nunca entra no e-mail como código.
+export const escaparHtml = valor => String(valor).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const texto = (valor, padrao) => (typeof valor === 'string' && valor.replace(/\s+/g, ' ').trim().slice(0, 200)) || padrao;
+const mesmoSegredo = (a, b) => { const [x, y] = [a, b].map(v => crypto.createHash('sha256').update(String(v || '')).digest()); return crypto.timingSafeEqual(x, y); };
+
 const REMETENTE_PADRAO = 'PoolDay <onboarding@resend.dev>';
 
 export default async function handler(req, res) {
@@ -25,7 +32,7 @@ export default async function handler(req, res) {
   // Só o webhook do Supabase conhece o segredo. Sem isso, qualquer um que
   // descobrisse a URL poderia encher a caixa de entrada de lead falso.
   const segredo = process.env.WEBHOOK_SECRET;
-  if (!segredo || req.headers['x-poolday-secret'] !== segredo) {
+  if (!segredo || !mesmoSegredo(req.headers['x-poolday-secret'], segredo)) {
     return res.status(401).json({ error: 'Não autorizado' });
   }
 
@@ -38,11 +45,11 @@ export default async function handler(req, res) {
 
   // O Supabase manda { type, table, record, old_record }
   const lead = (req.body && (req.body.record || req.body)) || {};
-  const nome = lead.nome || 'Sem nome';
+  const nome = texto(lead.nome, 'Sem nome');
   const whatsapp = String(lead.whatsapp || '').replace(/\D/g, '');
-  const cidade = lead.cidade || 'não informada';
-  const tipo = lead.tipo_espaco || 'não informado';
-  const origem = lead.origem || '-';
+  const cidade = texto(lead.cidade, 'não informada');
+  const tipo = texto(lead.tipo_espaco, 'não informado');
+  const origem = texto(lead.origem, '-');
 
   const whatsFormatado = whatsapp.length >= 10
     ? `(${whatsapp.slice(0, 2)}) ${whatsapp.slice(2, -4)}-${whatsapp.slice(-4)}`
@@ -64,11 +71,11 @@ export default async function handler(req, res) {
   </div>
   <div style="border:1px solid #e5e7eb;border-top:none;border-radius:0 0 14px 14px;padding:22px 24px">
     <table style="width:100%;border-collapse:collapse;font-size:15px">
-      <tr><td style="padding:7px 0;color:#6b7280;width:110px">Nome</td><td style="padding:7px 0;font-weight:600">${nome}</td></tr>
+      <tr><td style="padding:7px 0;color:#6b7280;width:110px">Nome</td><td style="padding:7px 0;font-weight:600">${escaparHtml(nome)}</td></tr>
       <tr><td style="padding:7px 0;color:#6b7280">WhatsApp</td><td style="padding:7px 0;font-weight:600">${whatsFormatado}</td></tr>
-      <tr><td style="padding:7px 0;color:#6b7280">Cidade</td><td style="padding:7px 0;font-weight:600">${cidade}</td></tr>
-      <tr><td style="padding:7px 0;color:#6b7280">Espaço</td><td style="padding:7px 0;font-weight:600">${tipo}</td></tr>
-      <tr><td style="padding:7px 0;color:#6b7280">Origem</td><td style="padding:7px 0">${origem}</td></tr>
+      <tr><td style="padding:7px 0;color:#6b7280">Cidade</td><td style="padding:7px 0;font-weight:600">${escaparHtml(cidade)}</td></tr>
+      <tr><td style="padding:7px 0;color:#6b7280">Espaço</td><td style="padding:7px 0;font-weight:600">${escaparHtml(tipo)}</td></tr>
+      <tr><td style="padding:7px 0;color:#6b7280">Origem</td><td style="padding:7px 0">${escaparHtml(origem)}</td></tr>
     </table>
     ${linkWhats ? `
     <a href="${linkWhats}"
