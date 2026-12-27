@@ -13,6 +13,7 @@ import HostPriceField from '../components/common/HostPriceField'
 import GreenCheck from '../components/common/GreenCheck'
 import PropertyVideoField from '../components/common/PropertyVideoField'
 import { removeVideo } from '../lib/propertyVideo'
+import { newPhotoPath, photoFileError, PHOTO_ACCEPT } from '../lib/propertyPhoto'
 import { buildPublicPropertyTitle, containsExternalContact } from '../lib/propertySafety'
 import VisitConsentField from '../components/host/VisitConsentField'
 
@@ -60,11 +61,11 @@ export default function NewProperty() {
   async function uploadImage(file) {
     if (!file) return
     if (images.length >= 10) { toast.error('Máximo 10 fotos!'); return }
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { toast.error('Use JPG, PNG ou WebP!'); return }
+    const invalid = photoFileError(file)
+    if (invalid) { toast.error(invalid); return }
     setUploading(true)
     try {
-      const ext = file.name.split('.').pop()
-      const path = `${user.id}/${Date.now()}.${ext}`
+      const path = newPhotoPath(user.id, file)
       const { error } = await supabase.storage.from('property-images').upload(path, file)
       if (error) throw error
       const { data: { publicUrl } } = supabase.storage.from('property-images').getPublicUrl(path)
@@ -203,7 +204,7 @@ export default function NewProperty() {
               {images.length < 10 && (
                 <label className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center cursor-pointer hover:border-primary-400 hover:bg-primary-50 transition-all">
                   {uploading ? <div className="animate-spin w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full"/> : <><Upload size={20} className="text-gray-400 mb-1"/><span className="text-xs text-gray-400">Adicionar</span></>}
-                  <input type="file" accept="image/*" className="hidden" onChange={e => uploadImage(e.target.files[0])} disabled={uploading} />
+                  <input type="file" accept={PHOTO_ACCEPT} className="hidden" onChange={e => uploadImage(e.target.files[0])} disabled={uploading} />
                 </label>
               )}
             </div>
