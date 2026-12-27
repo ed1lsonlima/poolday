@@ -35,3 +35,6 @@ export function listedPriceForPayout(desiredPayout) {
   while (listedCents > 1 && listedCents - 1 - Math.round((listedCents - 1) * HOST_FEE_RATE) >= targetCents) listedCents--
   return listedCents / 100
 }
+
+// Sugestão mostrada ao anfitrião: arredonda para cima, em reais inteiros, para nunca receber menos que o desejado.
+export const suggestedDailyPrice = desiredPayout => Math.ceil(listedPriceForPayout(desiredPayout))

@@ -1,24 +1,22 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../../lib/supabase'
-import { useAuth } from '../../context/AuthContext'
-import { guestTotal, hostPayout, listedPriceForPayout } from '../../lib/hostPricing'
+import { useState } from 'react'
+import { guestTotal, hostPayout, suggestedDailyPrice } from '../../lib/hostPricing'
 
 const money = value => Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// Valor redondo sem os centavos: R$ 538 em vez de R$ 538,00.
+const short = value => (Number.isInteger(Number(value)) ? Number(value).toLocaleString('pt-BR') : money(value))
+
+function Linha({ rotulo, valor, destaque = false }) {
+  return <div className={`flex justify-between items-baseline gap-3 ${destaque ? 'text-emerald-800' : 'text-gray-700'}`}>
+    <span>{rotulo}</span><b className={`whitespace-nowrap ${destaque ? '' : 'text-gray-900'}`}>R$ {money(valor)}</b>
+  </div>
+}
 
 export default function HostPriceField({ value, onChange }) {
-  const [desiredPayout, setDesiredPayout] = useState(null)
-  const { user } = useAuth()
-  // A dica de ajustar o preço só aparece quando o PoolDay já cobra taxa: depois das 3 primeiras reservas.
-  const [taxaAtiva, setTaxaAtiva] = useState(false)
-  useEffect(() => {
-    if (!user?.id) return
-    supabase.from('bookings').select('id', { count: 'exact', head: true })
-      .eq('host_id', user.id).eq('promotion_applied', true).in('status', ['confirmed', 'completed'])
-      .then(({ count }) => setTaxaAtiva((count || 0) >= 3))
-  }, [user?.id])
+  // Preço que a pessoa tinha digitado antes de aceitar a sugestão.
+  const [original, setOriginal] = useState(null)
   const price = Number(value)
   const valid = Number.isFinite(price) && price >= 30
-  const suggested = valid ? listedPriceForPayout(price) : 0
+  const suggested = valid ? suggestedDailyPrice(price) : 0
 
   return <div className="space-y-3">
     <div>
@@ -26,20 +24,22 @@ export default function HostPriceField({ value, onChange }) {
       <div className="relative">
         <span className="absolute left-3 top-3 text-gray-400">R$</span>
         <input id="poolday-daily-price" className="input-field pl-10" type="number" min="30" step="0.01" inputMode="decimal" placeholder="Ex.: 500" value={value}
-          onChange={event => { setDesiredPayout(null); onChange(event.target.value) }} required />
+          onChange={event => { setOriginal(null); onChange(event.target.value) }} required />
       </div>
-      <p className="text-xs text-gray-500 mt-1">É o preço da diária do seu anúncio.{taxaAtiva && ' Você pode ajustar para receber o valor desejado depois da taxa.'}</p>
     </div>
     {valid && <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 text-sm space-y-2">
-      <div className="flex justify-between gap-3"><span className="text-emerald-800">Nas suas 3 primeiras reservas</span><b className="text-emerald-800">Você recebe <span className="whitespace-nowrap">R$ {money(price)}</span></b></div>
-      <div className="flex justify-between gap-3"><span className="text-gray-700">A partir da 4ª reserva (taxa de 7%)</span><b className="text-gray-900">Você recebe <span className="whitespace-nowrap">R$ {money(hostPayout(price))}</span></b></div>
-      <div className="flex justify-between gap-3 border-t border-emerald-200 pt-2"><span className="text-gray-700">O cliente paga (com 8% de taxa de serviço)</span><b className="text-gray-900 text-right whitespace-nowrap">R$ {money(guestTotal(price))}</b></div>
-      {taxaAtiva && (desiredPayout == null ? <div className="border-t border-emerald-200 pt-3">
-        <p className="text-gray-700">Quer receber <b>R$ {money(price)}</b> mesmo após a promoção? Anuncie a diária por <b>R$ {money(suggested)}</b>.</p>
-        <button type="button" className="mt-2 text-sm font-semibold text-primary-700 underline" onClick={() => { setDesiredPayout(price); onChange(String(suggested)) }}>Usar preço sugerido</button>
-      </div> : <p className="border-t border-emerald-200 pt-3 text-emerald-800">Preço ajustado para você receber pelo menos R$ {money(desiredPayout)} por diária após a taxa do PoolDay.</p>)}
-      <p className="text-xs text-gray-500">Valores antes das tarifas de processamento do Mercado Pago.</p>
+      <p className="font-semibold text-gray-900">Você recebe por diária</p>
+      <Linha rotulo="3 primeiras reservas" valor={price} destaque />
+      <Linha rotulo="Depois, com taxa de 7%" valor={hostPayout(price)} />
+      {original == null ? <div className="rounded-xl bg-white border border-emerald-200 p-3">
+        <p className="text-gray-700">Quer continuar recebendo <b className="whitespace-nowrap">R$ {short(price)}</b>? É só anunciar por <b className="whitespace-nowrap">R$ {short(suggested)}</b>.</p>
+        <button type="button" className="mt-1 py-2 text-sm font-semibold text-primary-700 underline" onClick={() => { setOriginal(String(value)); onChange(String(suggested)) }}>Usar R$ {short(suggested)}</button>
+      </div> : <div className="rounded-xl bg-white border border-emerald-200 p-3">
+        <p className="text-emerald-800">Pronto! A taxa já está incluída no seu preço.</p>
+        <button type="button" className="mt-1 py-2 text-sm font-semibold text-gray-600 underline" onClick={() => { onChange(original); setOriginal(null) }}>Voltar para R$ {short(original)}</button>
+      </div>}
+      <div className="border-t border-emerald-200 pt-2"><Linha rotulo="O cliente paga (com taxa de 8%)" valor={guestTotal(price)} /></div>
+      <p className="text-xs text-gray-500">A tarifa do Mercado Pago é descontada à parte do que você recebe.</p>
     </div>}
   </div>
 }
-
