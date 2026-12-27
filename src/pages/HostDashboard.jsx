@@ -148,6 +148,7 @@ export default function HostDashboard() {
   async function toggleActive(property) {
     const { id, is_active: current } = property
     if (!current && property.moderation_status !== 'approved') return toast.error('O anúncio precisa ser aprovado antes de aparecer nas buscas.')
+    if (!current && property.pausado_pela_adm) return toast.error('Este espaço foi pausado pela equipe PoolDay. Fale com o suporte para liberar.')
     if (!current && profile.suspended) return toast.error('Sua conta está suspensa. Entre em contato com o suporte.')
     const { data, error } = await supabase.from('properties').update({ is_active: !current }).eq('id', id).eq('host_id', user.id).select('is_active').single()
     if (error) return toast.error('Não foi possível atualizar o espaço.')
@@ -311,9 +312,10 @@ export default function HostDashboard() {
                         <div className="flex-1 min-w-0">
                           <h3 className="font-semibold text-gray-800 truncate">{p.name}</h3>
                           <p className="text-sm text-gray-500">{p.city} • R$ {Number(p.price_per_day || p.price_per_hour).toLocaleString('pt-BR')}/diária</p>
-                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${p.moderation_status === 'rejected' ? 'text-red-700 bg-red-50' : p.moderation_status !== 'approved' ? 'text-amber-700 bg-amber-50' : p.is_active ? 'text-green-600 bg-green-50' : 'text-gray-500 bg-gray-100'}`}>
-                            {p.moderation_status === 'rejected' ? 'Ajustes solicitados' : p.moderation_status !== 'approved' ? 'Em análise' : p.is_active ? 'Ativo · aprovado' : 'Pausado · aprovado'}
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${p.moderation_status === 'rejected' ? 'text-red-700 bg-red-50' : p.moderation_status !== 'approved' || p.pausado_pela_adm ? 'text-amber-700 bg-amber-50' : p.is_active ? 'text-green-600 bg-green-50' : 'text-gray-500 bg-gray-100'}`}>
+                            {p.moderation_status === 'rejected' ? 'Ajustes solicitados' : p.moderation_status !== 'approved' ? 'Em análise' : p.pausado_pela_adm ? 'Pausado pela equipe PoolDay' : p.is_active ? 'Ativo · aprovado' : 'Pausado · aprovado'}
                           </span>
+                          {p.pausado_pela_adm && p.moderation_status === 'approved' && <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">Este espaço está fora das buscas e só a equipe PoolDay pode liberar. <a className="font-semibold underline" href="https://wa.me/5582996987838" target="_blank" rel="noopener noreferrer">Falar com o suporte</a></p>}
                           {p.moderation_note && <p className="text-xs text-gray-500 mt-2 break-words">Equipe PoolDay: {p.moderation_note}</p>}
                         </div>
                       </div>
@@ -321,7 +323,7 @@ export default function HostDashboard() {
                         <ActionButton icon={<Eye size={16}/>} label="Ver" onClick={() => navigate(`/espaco/${p.id}`)} />
                         <ActionButton icon={<Calendar size={16}/>} label="Disponibilidade" onClick={() => navigate(`/anfitriao/${p.id}/calendario`)} />
                         <ActionButton icon={<Edit size={16}/>} label="Editar" onClick={() => navigate(`/anfitriao/editar/${p.id}`)} />
-                        <ActionButton icon={p.is_active ? <XCircle size={16}/> : <CheckCircle size={16}/>} label={p.is_active ? 'Pausar' : p.moderation_status !== 'approved' ? 'Aguarda aprovação' : 'Ativar'} disabled={!p.is_active && (p.moderation_status !== 'approved' || profile.suspended)} onClick={() => toggleActive(p)} variant="warning" />
+                        <ActionButton icon={p.is_active ? <XCircle size={16}/> : <CheckCircle size={16}/>} label={p.is_active ? 'Pausar' : p.moderation_status !== 'approved' ? 'Aguarda aprovação' : p.pausado_pela_adm ? 'Pausado pelo PoolDay' : 'Ativar'} disabled={!p.is_active && (p.moderation_status !== 'approved' || p.pausado_pela_adm || profile.suspended)} onClick={() => toggleActive(p)} variant="warning" />
                         <ActionButton icon={<Trash2 size={16}/>} label="Excluir" onClick={() => setDeleting(p)} variant="danger" />
                       </div>
                     </div>

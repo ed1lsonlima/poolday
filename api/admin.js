@@ -169,7 +169,7 @@ export default async function handler(req, res) {
 
     const [users, properties, bookings, payments, events, audit, referral] = await Promise.all([
       rows('profiles', 'id,name,email,phone,city,state,municipality_code,role,verified,suspended,mp_connected,created_at'),
-      rows('properties', 'id,host_id,name,description,address,city,state,price_per_day,images,video_url,is_active,moderation_status,moderation_note,created_at'),
+      rows('properties', 'id,host_id,name,description,address,city,state,price_per_day,images,video_url,is_active,pausado_pela_adm,moderation_status,moderation_note,created_at'),
       rows('bookings', 'id,client_id,host_id,property_id,date,status,total_amount,paid_amount,payment_state,platform_fee,host_amount,promotion_applied,hold_expires_at,created_at,payment_id,cancelled_by,refunded_amount'),
       rows('payment_ledger', '*'), rows('admin_events', '*'), rows('admin_audit', 'id,actor_id,action,entity_id,reason,created_at'),
       referralData(),

@@ -27,7 +27,7 @@ const users = [
 const properties = [
   { id: uid(11), host_id: uid(2), name: 'Piscina com deck (exemplo)', city: 'Arapiraca', state: 'AL', price_per_day: 350, moderation_status: 'pending', is_active: false, description: 'Piscina, churrasqueira e área coberta.', images: [], created_at: day(1) },
   { id: uid(12), host_id: uid(5), name: 'Chácara Sombra (exemplo)', city: 'Palmeira dos Índios', state: 'AL', price_per_day: 500, moderation_status: 'approved', is_active: true, images: [], created_at: day(3) },
-  { id: uid(13), host_id: uid(1), name: 'Espaço de teste (exemplo)', city: 'Maceió', state: 'AL', price_per_day: 1, moderation_status: 'approved', is_active: false, images: [], created_at: day(40) },
+  { id: uid(13), host_id: uid(1), pausado_pela_adm: true, name: 'Espaço de teste (exemplo)', city: 'Maceió', state: 'AL', price_per_day: 1, moderation_status: 'approved', is_active: false, images: [], created_at: day(40) },
 ]
 const bookings = [
   { id: uid(21), client_id: uid(3), host_id: uid(5), property_id: uid(12), date: day(-6).slice(0, 10), status: 'confirmed', total_amount: 550, paid_amount: 550, created_at: day(2) },
