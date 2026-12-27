@@ -1,3 +1,4 @@
+import { EXIGIR_CODIGO_ADMIN, entrouComGoogle } from '../src/lib/adminAccess.js'
 import { createClient } from '@supabase/supabase-js'
 import { coincidencias } from '../src/lib/referralAdmin.js'
 
@@ -61,11 +62,15 @@ export default async function handler(req, res) {
     if (!member) return res.status(403).json({ error: 'Acesso exclusivo da administração.' })
     if (req.method === 'GET' && req.query?.action === 'access') return res.status(200).json({ isAdmin: true })
     const { data: verified, error: claimError } = await db.auth.getClaims(token)
-    if (claimError || verified?.claims?.sub !== auth.user.id || verified?.claims?.aal !== 'aal2') return res.status(403).json({ error: 'Confirme seu código de segurança.', code: 'MFA_REQUIRED' })
+    if (claimError || verified?.claims?.sub !== auth.user.id) return res.status(401).json({ error: 'Entre novamente para acessar a administração.' })
+    if (!entrouComGoogle(verified.claims.amr)) return res.status(403).json({ error: 'Para abrir a administração, saia e entre com o Google.', code: 'GOOGLE_REQUIRED' })
+    if (EXIGIR_CODIGO_ADMIN && verified.claims.aal !== 'aal2') return res.status(403).json({ error: 'Confirme seu código de segurança.', code: 'MFA_REQUIRED' })
     if (!uuid.test(verified.claims.session_id || '')) return res.status(401).json({ error: 'Entre novamente para acessar a administração.' })
     const { data: activeSession, error: sessionError } = await db.rpc('admin_session_valid', { p_user_id: auth.user.id, p_session_id: verified.claims.session_id })
     if (sessionError) throw sessionError
-    if (!activeSession) return res.status(403).json({ error: 'Confirme novamente seu código de segurança.', code: 'MFA_REQUIRED' })
+    if (!activeSession) return EXIGIR_CODIGO_ADMIN
+      ? res.status(403).json({ error: 'Confirme novamente seu código de segurança.', code: 'MFA_REQUIRED' })
+      : res.status(401).json({ error: 'Sua sessão terminou. Saia e entre de novo com o Google.' })
 
     if (req.method === 'GET' && req.query?.action === 'chat-detail') {
       const bookingId = req.query?.bookingId

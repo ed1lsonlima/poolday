@@ -7,6 +7,8 @@ import toast from 'react-hot-toast'
 import ArrivalFields from '../components/common/ArrivalFields'
 import { propertyFormError } from '../lib/propertyValidation'
 import CityField from '../components/common/CityField'
+import ExemplosTexto from '../components/common/ExemplosTexto'
+import { EXEMPLOS_DESCRICAO, EXEMPLOS_REGRAS } from '../lib/exemplosAnuncio'
 import HostPriceField from '../components/common/HostPriceField'
 import { buildPublicPropertyTitle, containsExternalContact } from '../lib/propertySafety'
 import VisitConsentField from '../components/host/VisitConsentField'
@@ -276,12 +278,14 @@ export default function NewProperty() {
             <h2 className="font-bold text-gray-800">Descrição e Regras</h2>
             <div>
               <label className="text-sm font-medium text-gray-600 mb-1 block">Descrição do espaço</label>
-              <textarea className="input-field resize-none" rows={4} placeholder="Descreva seu espaço..." value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
+              <textarea aria-label="Descrição do espaço" className="input-field resize-y" rows={4} placeholder="Conte como é o espaço e para que ele é bom." value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
+              <ExemplosTexto exemplos={EXEMPLOS_DESCRICAO} value={form.description} onChange={description => setForm(previous => ({ ...previous, description }))}/>
               <p className="text-xs text-gray-400 mt-1">Não coloque contato aqui (Instagram, telefone, link). Use o chat do PoolDay após o pagamento da reserva.</p>
             </div>
             <div>
               <label className="text-sm font-medium text-gray-600 mb-1 block">Regras da casa</label>
-              <textarea className="input-field resize-none" rows={3} placeholder="Ex: Proibido fumar, sem barulho após 22h..." value={form.rules} onChange={e => setForm({...form, rules: e.target.value})} />
+              <textarea aria-label="Regras da casa" className="input-field resize-y" rows={4} placeholder="Escreva suas regras ou escolha abaixo." value={form.rules} onChange={e => setForm({...form, rules: e.target.value})} />
+              <ExemplosTexto exemplos={EXEMPLOS_REGRAS} value={form.rules} onChange={rules => setForm(previous => ({ ...previous, rules }))}/>
             </div>
             <ArrivalFields form={form} update={(field, value) => setForm(previous => ({ ...previous, [field]: value }))}/>
           </div>

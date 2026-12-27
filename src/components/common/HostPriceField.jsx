@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { hostPayout, listedPriceForPayout } from '../../lib/hostPricing'
+import { guestTotal, hostPayout, listedPriceForPayout } from '../../lib/hostPricing'
 
 const money = value => Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -31,8 +31,9 @@ export default function HostPriceField({ value, onChange }) {
       <p className="text-xs text-gray-500 mt-1">É o preço da diária do seu anúncio.{taxaAtiva && ' Você pode ajustar para receber o valor desejado depois da taxa.'}</p>
     </div>
     {valid && <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 text-sm space-y-2">
-      <div className="flex justify-between gap-3"><span className="text-emerald-800">Nas suas 3 primeiras reservas</span><b className="text-emerald-800">Você recebe R$ {money(price)}</b></div>
-      <div className="flex justify-between gap-3"><span className="text-gray-700">A partir da 4ª reserva (taxa de 15%)</span><b className="text-gray-900">Você recebe R$ {money(hostPayout(price))}</b></div>
+      <div className="flex justify-between gap-3"><span className="text-emerald-800">Nas suas 3 primeiras reservas</span><b className="text-emerald-800">Você recebe <span className="whitespace-nowrap">R$ {money(price)}</span></b></div>
+      <div className="flex justify-between gap-3"><span className="text-gray-700">A partir da 4ª reserva (taxa de 7%)</span><b className="text-gray-900">Você recebe <span className="whitespace-nowrap">R$ {money(hostPayout(price))}</span></b></div>
+      <div className="flex justify-between gap-3 border-t border-emerald-200 pt-2"><span className="text-gray-700">O cliente paga (com 8% de taxa de serviço)</span><b className="text-gray-900 text-right whitespace-nowrap">R$ {money(guestTotal(price))}</b></div>
       {taxaAtiva && (desiredPayout == null ? <div className="border-t border-emerald-200 pt-3">
         <p className="text-gray-700">Quer receber <b>R$ {money(price)}</b> mesmo após a promoção? Anuncie a diária por <b>R$ {money(suggested)}</b>.</p>
         <button type="button" className="mt-2 text-sm font-semibold text-primary-700 underline" onClick={() => { setDesiredPayout(price); onChange(String(suggested)) }}>Usar preço sugerido</button>

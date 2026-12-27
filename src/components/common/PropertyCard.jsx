@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { guestTotal } from '../../lib/hostPricing'
 import { MapPin, Star, Users } from 'lucide-react'
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=400&q=80'
@@ -17,7 +18,8 @@ export default function PropertyCard({ property }) {
   const rating = property.reviews_avg || 0
   const reviewCount = property.reviews_count || 0
 
-  const price = Number(property.price_per_day || property.price_per_hour || 0)
+  // Preço final do cliente: a taxa de serviço já entra aqui, sem surpresa na hora de pagar.
+  const price = guestTotal(property.price_per_day || property.price_per_hour || 0)
 
   return (
     <Link to={`/espaco/${property.id}`} className="group block">
@@ -61,6 +63,7 @@ export default function PropertyCard({ property }) {
             R$ {Number(price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
           <span className="text-gray-500 text-sm"> /diária</span>
+          <span className="block text-xs text-gray-500">Preço final, com taxa incluída</span>
         </div>
       </div>
     </Link>

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { BarChart3, LayoutDashboard, LogOut, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { EXIGIR_CODIGO_ADMIN, entrouComGoogle } from '../lib/adminAccess'
 import AdminMFA from '../components/common/AdminMFA'
 
 const PainelDono = lazy(() => import('../painel/PainelApp'))
@@ -9,7 +10,7 @@ const AdminDashboard = lazy(() => import('../pages/AdminDashboard'))
 // Só no computador de desenvolvimento: /dono/exemplo mostra o painel com dados fictícios, sem login.
 const Exemplo = import.meta.env.DEV ? lazy(() => import('./ExemploDono')) : null
 
-// Pergunta à API se esta conta é da administração; depois confere se o código do autenticador já foi confirmado.
+// Pergunta à API se esta conta é da administração; depois confere se o login foi pelo Google (e o código do autenticador, se estiver ligado).
 async function verificarAcesso() {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return 'sem_sessao'
@@ -17,7 +18,8 @@ async function verificarAcesso() {
   if (resposta.status === 401) return 'sem_sessao'
   if (!resposta.ok) return 'negado'
   const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-  return data?.currentLevel === 'aal2' ? 'ok' : 'mfa'
+  if (!entrouComGoogle(data?.currentAuthenticationMethods)) return 'google'
+  return !EXIGIR_CODIGO_ADMIN || data?.currentLevel === 'aal2' ? 'ok' : 'mfa'
 }
 
 function Entrar({ aviso }) {
@@ -38,7 +40,7 @@ function Entrar({ aviso }) {
         {ocupado ? 'Abrindo o Google...' : 'Entrar com Google'}
       </button>
       {erro && <p className="text-sm text-red-600">{erro}</p>}
-      <p className="text-xs text-gray-400">Use a conta Google da administração. Depois, o site pede o código do aplicativo autenticador.</p>
+      <p className="text-xs text-gray-400">Use a conta Google da administração.</p>
     </div>
   </main>
 }
@@ -96,8 +98,8 @@ export default function DonoApp() {
     let vivo = true
     verificarAcesso().then(async resultado => {
       if (!vivo) return
-      if (resultado === 'negado') {
-        setAviso('Esta conta não tem acesso à área do dono.')
+      if (resultado === 'negado' || resultado === 'google') {
+        setAviso(resultado === 'google' ? 'Para abrir a área do dono, entre com o Google.' : 'Esta conta não tem acesso à área do dono.')
         await supabase.auth.signOut()
         return
       }

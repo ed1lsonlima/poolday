@@ -274,7 +274,7 @@ export default function HostDashboard() {
             <HostVerificationCard dueAt={verificationDueAt} verified={profile?.verified} userId={user?.id}/>
             <div className="bg-gradient-to-r from-orange-50 to-primary-50 border border-orange-100 rounded-2xl p-4 mb-6">
               <p className="font-bold text-gray-800 text-sm">🎁 Oferta de lançamento: 3 reservas com taxa zero</p>
-              <p className="text-gray-600 text-xs mt-1">{promoRemaining > 0 ? `Você ainda tem ${promoRemaining} reserva${promoRemaining > 1 ? 's' : ''} recebendo 100% do valor anunciado.` : 'Suas 3 reservas promocionais foram utilizadas. Nas próximas, a taxa padrão é de 15%.'}</p>
+              <p className="text-gray-600 text-xs mt-1">{promoRemaining > 0 ? `Você ainda tem ${promoRemaining} reserva${promoRemaining > 1 ? 's' : ''} recebendo 100% do valor anunciado.` : 'Suas 3 reservas promocionais foram utilizadas. Nas próximas, a taxa do anfitrião é de 7%.'}</p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 mb-6"><p className="text-blue-800 text-xs">Após o pagamento, combine a chegada com o cliente pelo chat da reserva.</p><a href="https://wa.me/5582996987838?text=Ol%C3%A1%2C%20equipe%20PoolDay!%20Sou%20anfitri%C3%A3o%20e%20preciso%20de%20ajuda." target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-green-700"><MessageCircle size={14}/>Suporte PoolDay</a></div>
 
@@ -341,8 +341,8 @@ export default function HostDashboard() {
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-gray-800 truncate">{b.properties?.name}</p>
                           <p className="text-sm text-gray-500">{b.client?.name} • {formatDateBR(b.date)}</p>
-                          <p className="text-sm font-medium text-gray-700">R$ {Number(b.total_amount).toLocaleString('pt-BR', {minimumFractionDigits:2})}</p>
-                          {Number(b.paid_amount || 0) > 0 && <p className="text-xs text-gray-500">Pago: R$ {Number(b.paid_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}{Number(b.paid_amount) < Number(b.total_amount) ? ` · falta R$ ${(Number(b.total_amount) - Number(b.paid_amount)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''}</p>}
+                          <p className="text-sm font-medium text-gray-700">Você recebe R$ {Number(b.host_amount ?? b.total_amount).toLocaleString('pt-BR', {minimumFractionDigits:2})} <span className="text-xs font-normal text-gray-500">antes da tarifa do Mercado Pago</span></p>
+                          {Number(b.paid_amount || 0) > 0 && <p className="text-xs text-gray-500">Cliente pagou: R$ {Number(b.paid_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}{Number(b.paid_amount) < Number(b.total_amount) ? ` · falta R$ ${(Number(b.total_amount) - Number(b.paid_amount)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''}</p>}
                           {b.promotion_applied && b.status !== 'cancelled' && <span className="inline-flex mt-1 text-[11px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Taxa zero · você recebe 100%</span>}
                         </div>
                         <div className="flex flex-col items-end gap-2"><span className={`flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full ${st.color}`}>{st.icon} {st.label}</span>
@@ -391,7 +391,7 @@ export default function HostDashboard() {
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
               <h2 className="font-bold text-gray-800 mb-2">Pagamentos via Mercado Pago</h2>
-              <p className="text-gray-500 text-sm mb-2">Os repasses são processados automaticamente. As 3 primeiras reservas confirmadas têm taxa zero; depois, a taxa de serviço é de 15%. Reservas pagas não podem ser canceladas pelo site: se tiver um imprevisto, fale com o suporte PoolDay.</p>
+              <p className="text-gray-500 text-sm mb-2">Os repasses são processados automaticamente. As 3 primeiras reservas confirmadas têm taxa zero; depois, você paga 7% sobre a diária. O cliente paga 8% de taxa de serviço em todas as reservas. Reservas pagas não podem ser canceladas pelo site: se tiver um imprevisto, fale com o suporte PoolDay.</p>
               <p className="text-xs text-primary-600 font-semibold mb-6">Promoção: {promoRemaining} de 3 reservas sem taxa disponíveis.</p>
               <div className="grid md:grid-cols-3 gap-4">
                 <div className="bg-green-50 rounded-xl p-5">

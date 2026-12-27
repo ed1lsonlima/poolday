@@ -103,7 +103,8 @@ export default async function handler(req, res) {
     const returnOrigin = resolvePaymentReturnOrigin(req, SITE_URL);
 
     // 5. Cria a preferência com o token do ANFITRIÃO: o dinheiro cai na conta dele
-    //    e o marketplace_fee (15%) é retido automaticamente pela plataforma.
+    //    e o marketplace_fee fica com a plataforma. É um valor fixo em reais: a taxa
+    //    do cliente (8%) somada à do anfitrião (7%, ou 0% nas 3 primeiras reservas).
     const client = new MercadoPagoConfig({ accessToken: hostAccessToken });
     const preference = new Preference(client);
 

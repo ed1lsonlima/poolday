@@ -17,8 +17,8 @@ function memoryStorage() {
 }
 
 test('simulator applies zero fee only to the first three reservations', () => {
-  assert.deepEqual(calculateHostEarnings(350, 8), { monthly: 2537.5, yearly: 28717.5 })
-  assert.deepEqual(calculateHostEarnings(350, 3), { monthly: 1050, yearly: 10867.5 })
+  assert.deepEqual(calculateHostEarnings(350, 8), { monthly: 2677.5, yearly: 31321.5 })
+  assert.deepEqual(calculateHostEarnings(350, 3), { monthly: 1050, yearly: 11791.5 })
 })
 
 test('host prefill is sanitized, versioned and expires after 24 hours', () => {

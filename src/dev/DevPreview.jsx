@@ -5,6 +5,12 @@ import AdminPanel from '../components/admin/AdminPanel'
 import { Painel } from '../painel/PainelApp'
 import HostVerificationCard from '../components/host/HostVerificationCard'
 import VisitConsentField from '../components/host/VisitConsentField'
+import HostPriceField from '../components/common/HostPriceField'
+import ArrivalFields from '../components/common/ArrivalFields'
+import ExemplosTexto from '../components/common/ExemplosTexto'
+import PropertyCard from '../components/common/PropertyCard'
+import { EXEMPLOS_DESCRICAO, EXEMPLOS_REGRAS } from '../lib/exemplosAnuncio'
+import { espacoExemplo } from './espacoExemplo'
 import CityField from '../components/common/CityField'
 
 // Somente em desenvolvimento (import.meta.env.DEV): telas com dados fictícios, sem banco nem login.
@@ -69,8 +75,21 @@ export default function DevPreview() {
   const { screen } = useParams()
   if (screen === 'verificacao') return <VerificationPreview/>
   if (screen === 'painel') return <Painel fonte={fontePainel}/>
+  if (screen === 'cadastro') return <CadastroPreview/>
   if (screen === 'cidades') return <CidadesPreview/>
   return <AdminPreview/>
+}
+
+function CadastroPreview() {
+  const [form, setForm] = useState({ price_per_day: '500', description: '', rules: '', checkin_instructions: '', address: '', cep: '', landmark: '', map_url: '' })
+  const update = (campo, valor) => setForm(anterior => ({ ...anterior, [campo]: valor }))
+  return <main className="max-w-2xl mx-auto p-4 space-y-4 bg-gray-50">
+    <div className="card p-5"><HostPriceField value={form.price_per_day} onChange={valor => update('price_per_day', valor)}/></div>
+    <div className="card p-5"><p className="text-sm font-semibold text-gray-700 mb-1.5">Descrição pública</p><textarea aria-label="Descrição" className="input-field min-h-24" value={form.description} onChange={e => update('description', e.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_DESCRICAO} value={form.description} onChange={valor => update('description', valor)}/>
+      <p className="text-sm font-semibold text-gray-700 mb-1.5 mt-5">Regras</p><textarea aria-label="Regras" className="input-field min-h-24" value={form.rules} onChange={e => update('rules', e.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_REGRAS} value={form.rules} onChange={valor => update('rules', valor)}/></div>
+    <div className="card p-5"><ArrivalFields form={form} update={update}/></div>
+    <div className="w-72"><PropertyCard property={espacoExemplo}/></div>
+  </main>
 }
 
 function CidadesPreview() {

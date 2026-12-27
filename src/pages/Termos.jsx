@@ -13,7 +13,7 @@ export default function Termos() {
       <p>Para usar o PoolDay é preciso ter no mínimo 18 anos e fornecer informações verdadeiras no cadastro. Você é responsável por manter a confidencialidade da sua senha e por toda atividade realizada na sua conta.</p>
 
       <h2>3. Reservas e pagamento</h2>
-      <p>As reservas são pagas dentro da plataforma através do Mercado Pago, sempre pelo valor total, no momento da reserva. Nas 3 primeiras reservas promocionais de cada Anfitrião, a taxa do Anfitrião é de 0% sobre a diária anunciada. A partir da 4ª, o PoolDay desconta 15% da diária anunciada do Anfitrião. O Hóspede paga apenas o valor da diária anunciada, sem taxa de serviço adicional. Tarifas de processamento do Mercado Pago podem ser deduzidas separadamente. O Hóspede só deve efetuar pagamentos pelos canais oficiais da plataforma.</p>
+      <p>As reservas são pagas dentro da plataforma através do Mercado Pago, sempre pelo valor total, no momento da reserva. Nas 3 primeiras reservas promocionais de cada Anfitrião, a taxa do Anfitrião é de 0% sobre a diária anunciada. A partir da 4ª, o PoolDay desconta 7% da diária anunciada do Anfitrião. Em todas as reservas, o Hóspede paga a diária anunciada mais uma taxa de serviço de 8% sobre ela. O valor total, com a taxa, aparece antes do pagamento. Tarifas de processamento do Mercado Pago podem ser deduzidas separadamente. O Hóspede só deve efetuar pagamentos pelos canais oficiais da plataforma.</p>
 
       <h2>4. Responsabilidades do Anfitrião</h2>
       <p>O Anfitrião é responsável por garantir que as informações do anúncio (fotos, preço, capacidade, comodidades e regras) sejam precisas, que o espaço esteja em condições seguras de uso, e por cumprir a reserva confirmada.</p>

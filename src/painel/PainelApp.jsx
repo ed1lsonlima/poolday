@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, BarChart3, CalendarDays, ExternalLink, MapPin, RefreshCw, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { EXIGIR_CODIGO_ADMIN } from '../lib/adminAccess'
 import AdminMFA from '../components/common/AdminMFA'
 import { PERIODOS, diaCurto, dinheiro, nomeOrigem, nomeTipo, numero, quando, taxaCadastro } from './painelData'
 
@@ -115,8 +116,9 @@ export function Painel({ fonte = dias => supabase.rpc('painel_dono', { p_dias: d
 }
 
 export default function PainelApp() {
-  const [nivel, setNivel] = useState(null)
+  const [nivel, setNivel] = useState(EXIGIR_CODIGO_ADMIN ? null : 'aal2')
   useEffect(() => {
+    if (!EXIGIR_CODIGO_ADMIN) return
     supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => setNivel(data?.currentLevel || 'aal1'))
   }, [])
   if (!nivel) return <main className="min-h-[60vh] flex items-center justify-center text-sm text-gray-500">Carregando...</main>

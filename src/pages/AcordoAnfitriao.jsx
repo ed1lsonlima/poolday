@@ -9,7 +9,7 @@ export default function AcordoAnfitriao() {
       <p>O Anfitrião declara ter autorização legal para alugar o espaço anunciado (seja como proprietário ou responsável autorizado) e se compromete a manter as informações do anúncio — fotos, preço, capacidade, comodidades e regras — sempre atualizadas e verdadeiras.</p>
 
       <h2>2. Taxa de serviço</h2>
-      <p>O PoolDay cobra do Anfitrião uma taxa de serviço de 15% sobre a diária anunciada, a partir da 4ª reserva. Nas 3 primeiras reservas, a taxa é de 0%. O Hóspede paga apenas a diária anunciada, sem taxa de serviço adicional, e paga o valor total no momento da reserva. Tarifas de processamento, disponibilidade e prazos seguem também as condições do Mercado Pago conectado no painel.</p>
+      <p>O PoolDay cobra do Anfitrião uma taxa de serviço de 7% sobre a diária anunciada, a partir da 4ª reserva. Nas 3 primeiras reservas, a taxa é de 0%. O Hóspede paga a diária anunciada mais uma taxa de serviço de 8%, em todas as reservas, e paga o valor total no momento da reserva. A taxa do Hóspede é do PoolDay e não faz parte do valor do Anfitrião. Tarifas de processamento, disponibilidade e prazos seguem também as condições do Mercado Pago conectado no painel.</p>
 
       <h2>3. Disponibilidade</h2>
       <p>O Anfitrião é responsável por manter seu calendário atualizado, bloqueando datas em que o espaço não estiver disponível, para evitar reservas duplicadas ou conflitos.</p>

@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { hostPayout, listedPriceForPayout } from '../src/lib/hostPricing.js'
+import { guestFee, guestTotal, hostPayout, listedPriceForPayout } from '../src/lib/hostPricing.js'
 
 test('R$500 anunciados geram R$425 após a promoção', () => {
-  assert.equal(hostPayout(500), 425)
+  assert.equal(hostPayout(500), 465)
 })
 
 test('sugestão permite receber o valor desejado após a taxa', () => {
-  assert.equal(listedPriceForPayout(500), 588.23)
-  assert.equal(hostPayout(588.23), 500)
+  assert.equal(listedPriceForPayout(500), 537.63)
+  assert.equal(hostPayout(537.63), 500)
   for (const wanted of [30, 50, 100, 199.99, 850]) {
     const suggested = listedPriceForPayout(wanted)
     assert.ok(hostPayout(suggested) >= wanted)
@@ -16,3 +16,11 @@ test('sugestão permite receber o valor desejado após a taxa', () => {
   }
 })
 
+
+test('o cliente paga a diária mais 8%, e o PoolDay fica com 15% no total', () => {
+  assert.equal(guestFee(500), 40)
+  assert.equal(guestTotal(500), 540)
+  assert.equal(Math.round((guestTotal(500) - hostPayout(500)) * 100) / 100, 75)
+  assert.equal(guestTotal(99.99), 107.99)
+  for (const invalido of [0, -1, '', 'x', undefined]) assert.equal(guestTotal(invalido), 0)
+})

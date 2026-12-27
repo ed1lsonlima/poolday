@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { MapPin, Users, Clock, Shield, Star, ChevronLeft, ChevronRight, Heart, Share2, CheckCircle, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import BookingCalendar from '../components/common/BookingCalendar'
+import { guestTotal } from '../lib/hostPricing'
 import { withReviewAuthors } from '../lib/publicProfiles'
 import { publicFirstName } from '../lib/propertySafety'
 import { paymentPlanForDate } from '../lib/bookingPolicy'
@@ -202,7 +203,7 @@ export default function PropertyDetail() {
   if (!property) return null
   const images = property.images?.length ? property.images : ['https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=800&q=80']
   const listedPrice = Number(quote?.listedPrice ?? property.price_per_day ?? property.price_per_hour ?? 0)
-  const totalAmount = quote ? Number(quote.totalAmount) : listedPrice
+  const totalAmount = quote ? Number(quote.totalAmount) : guestTotal(listedPrice)
   const paymentSummary = selectedDate && quote ? paymentPlanForDate(selectedDate, totalAmount) : null
   const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0
 
@@ -356,10 +357,10 @@ export default function PropertyDetail() {
           <div className="lg:w-96 shrink-0">
             <div className="sticky top-20 border-2 border-gray-100 rounded-3xl p-6 shadow-xl">
               <div className="flex items-baseline gap-2 mb-1">
-                <span className="text-2xl font-bold text-gray-800">R$ {listedPrice.toLocaleString('pt-BR')}</span>
+                <span className="text-2xl font-bold text-gray-800">R$ {totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(totalAmount) ? 0 : 2 })}</span>
                 <span className="text-gray-500">/diária</span>
               </div>
-              {quote?.guestServiceFee > 0 && <p className="text-xs text-gray-600 mb-2">Nesta reserva, o total inclui R$ {Number(quote.guestServiceFee).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} de taxa de serviço PoolDay, detalhada antes do pagamento.</p>}
+              <p className="text-xs text-gray-600 mb-2">Preço final, com a taxa de serviço incluída.</p>
               <div className="mb-4" />
 
               <div className="space-y-3 mb-4">
@@ -420,7 +421,7 @@ export default function PropertyDetail() {
 
       {/* Bottom bar mobile */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 flex items-center justify-between lg:hidden z-40">
-        <div><span className="font-bold text-gray-800 text-lg">R$ {totalAmount.toLocaleString('pt-BR')}</span><span className="text-gray-500 text-sm">{quote ? ' total' : '/diária'}</span></div>
+        <div><span className="font-bold text-gray-800 text-lg">R$ {totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(totalAmount) ? 0 : 2 })}</span><span className="text-gray-500 text-sm"> total</span></div>
         <button onClick={handleBooking} disabled={reservasFechadas || bookingLoading || quoteLoading || !quote || !selectedDate} className="btn-primary px-8 py-3 text-sm disabled:opacity-60">
           {bookingLoading ? 'Aguarde...' : paymentSummary?.paymentPlan === 'deposit' ? 'Pagar 50%' : 'Reservar'}
         </button>

@@ -18,8 +18,8 @@ import CidadeBusca from '../components/common/CidadeBusca'
    mesmas perguntas no Instagram (tem vaga? tem banheiro? churrasqueira?).
    Regras atuais (dez/2026), citadas sem exagero:
    - Anunciar é grátis, sem mensalidade. 0% de taxa nas 3 primeiras
-     reservas; depois, 15% da diária.
-   - O cliente paga a diária pelo site; reserva paga não é cancelada.
+     reservas; depois, 7% da diária.
+   - O cliente paga a diária + 8% de taxa pelo site; reserva paga não é cancelada.
    - Endereço exato só depois do pagamento.
    Imagens em /anfitriao: capturas da página real de espaço do PoolDay
    (/espaco/exemplo, só no ambiente local) com fotos ilustrativas.
@@ -238,15 +238,15 @@ export default function SejaAnfitriao() {
             <span className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-sm font-semibold"><Receipt size={15} /> E a taxa?</span>
             <h2 className="mt-4 text-2xl md:text-4xl font-extrabold tracking-tight">Anunciar é grátis. E a taxa, você pode repassar</h2>
             <p className="mt-3 text-white/90 text-lg leading-relaxed">
-              Sem mensalidade. As 3 primeiras reservas não têm taxa nenhuma. Depois, o PoolDay fica com 15% da diária, mas você pode colocar esse valor no preço e continuar recebendo o mesmo de sempre.
+              Sem mensalidade. Nas 3 primeiras reservas, você não paga taxa. Depois, são só 7% da diária, e você pode colocar esse valor no preço para continuar recebendo o mesmo de sempre.
             </p>
-            <p className="mt-3 text-white/80">Na hora de pôr o preço, o site mostra quanto você recebe. Depois das 3 primeiras reservas, ele sugere o valor certo para repassar.</p>
+            <p className="mt-3 text-white/80">Na hora de pôr o preço, o site mostra quanto você recebe. Depois das 3 primeiras reservas, ele sugere o valor certo para repassar. O cliente também paga uma taxa de serviço de 8%, somada à diária.</p>
           </div>
           <div className="rounded-2xl bg-white text-gray-900 p-5 md:p-6">
             <p className="text-sm font-semibold text-gray-500">Exemplo: você quer receber R$ 400</p>
             <div className="mt-4 space-y-3 text-[15px]">
-              <div className="flex justify-between gap-3"><span className="text-gray-600">Diária anunciada</span><b>R$ 470,59</b></div>
-              <div className="flex justify-between gap-3"><span className="text-gray-600">Taxa do PoolDay (15%)</span><b className="text-gray-500">− R$ 70,59</b></div>
+              <div className="flex justify-between gap-3"><span className="text-gray-600">Diária anunciada</span><b>R$ 430,11</b></div>
+              <div className="flex justify-between gap-3"><span className="text-gray-600">Taxa do anfitrião (7%)</span><b className="text-gray-500">− R$ 30,11</b></div>
               <div className="flex justify-between gap-3 border-t border-gray-100 pt-3"><span className="font-semibold text-emerald-700">Você recebe</span><b className="text-emerald-700 text-lg">R$ 400,00</b></div>
             </div>
             <p className="mt-4 text-xs text-gray-400">Nas 3 primeiras reservas, você recebe a diária inteira. Valores antes das tarifas do Mercado Pago.</p>

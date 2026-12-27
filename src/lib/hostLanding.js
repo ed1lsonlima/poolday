@@ -1,3 +1,5 @@
+import { HOST_FEE_RATE } from './hostPricing.js'
+
 export const HOST_SIGNUP_PREFILL_KEY = 'poolday_host_signup_prefill_v1'
 
 const PREFILL_TTL_MS = 24 * 60 * 60 * 1000
@@ -8,12 +10,13 @@ export function calculateHostEarnings(dailyRate, monthlyBookings) {
   const daily = Math.max(0, Number(dailyRate) || 0)
   const bookings = Math.max(0, Math.floor(Number(monthlyBookings) || 0))
   const promotionalBookings = Math.min(bookings, 3)
-  const monthly = (promotionalBookings * daily) + ((bookings - promotionalBookings) * daily * 0.85)
+  const monthly = (promotionalBookings * daily) + ((bookings - promotionalBookings) * daily * (1 - HOST_FEE_RATE))
   const yearlyBookings = bookings * 12
   const yearly = (Math.min(yearlyBookings, 3) * daily)
-    + (Math.max(yearlyBookings - 3, 0) * daily * 0.85)
+    + (Math.max(yearlyBookings - 3, 0) * daily * (1 - HOST_FEE_RATE))
 
-  return { monthly, yearly }
+  const cents = value => Math.round(value * 100) / 100
+  return { monthly: cents(monthly), yearly: cents(yearly) }
 }
 
 export function saveHostSignupPrefill(storage, data, now = Date.now()) {

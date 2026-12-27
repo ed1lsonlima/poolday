@@ -159,7 +159,7 @@ const VANTAGENS = [
 ]
 
 const FAQS = [
-  { q: 'Como funciona a reserva?', a: 'Busque o espaço ideal, escolha a data e pague a diária pelo site. A data fica garantida assim que o pagamento é confirmado.' },
+  { q: 'Como funciona a reserva?', a: 'Busque o espaço ideal, escolha a data e pague pelo site. O preço mostrado já é o final, com a taxa de serviço incluída. A data fica garantida assim que o pagamento é confirmado.' },
   { q: 'O que está incluído na reserva?', a: 'Cada anfitrião define o que está incluído. Veja as comodidades e as regras na página do espaço antes de reservar.' },
   { q: 'Quantas pessoas posso levar?', a: 'Cada espaço tem uma capacidade máxima definida pelo anfitrião, informada na página do espaço.' },
   { q: 'E se chover?', a: 'A reserva continua valendo. Veja na página do espaço se ele tem área coberta e confira a previsão do tempo antes de reservar.' },

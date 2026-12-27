@@ -423,7 +423,7 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                     <div className="rounded-xl p-3 bg-gray-50 text-xs text-gray-600 space-y-2">
                       <p>📍 <b>Endereço:</b> {detail.properties.address}</p>
                       {detail.properties.landmark && <p><b>Ponto de referência:</b> {detail.properties.landmark}</p>}
-                      {detail.properties.checkin_instructions && <p><b>Como chegar e entrar:</b> {detail.properties.checkin_instructions}</p>}
+                      {detail.properties.checkin_instructions && <p className="whitespace-pre-line"><b>Avisos do anfitrião:</b> {detail.properties.checkin_instructions}</p>}
                       <a href={detail.properties.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([detail.properties.address, detail.properties.city].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer" className="inline-flex font-semibold text-primary-600 hover:underline">Ver endereço no mapa →</a>
                       {!detail.properties.map_url && <p className="text-gray-500">O mapa pesquisa o endereço informado. Para sítios ou entradas difíceis, confirme os detalhes no chat com o anfitrião.</p>}
                     </div>

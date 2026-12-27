@@ -6,6 +6,7 @@ import { useClientesAbertos } from '../lib/clientesAbertos'
 import ListaEspera from '../components/common/ListaEspera'
 import CidadeBusca from '../components/common/CidadeBusca'
 import { carregarCidades, melhorCidade } from '../lib/cidades'
+import { guestTotal } from '../lib/hostPricing'
 import PropertyCard from '../components/common/PropertyCard'
 import DatePicker from '../components/common/DatePicker'
 import { normalizeBookingDate } from '../components/common/BookingCalendar'
@@ -18,7 +19,7 @@ const types = [
 ]
 
 function effectivePrice(p) {
-  return Number(p.price_per_day || p.price_per_hour || 0)
+  return guestTotal(p.price_per_day || p.price_per_hour || 0) // o mesmo preço final mostrado no card
 }
 
 function PropertyCardSkeleton() {
