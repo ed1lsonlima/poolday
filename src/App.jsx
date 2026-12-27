@@ -22,7 +22,6 @@ const NewProperty = lazy(() => import('./pages/NewProperty'))
 const ClientProfile = lazy(() => import('./pages/ClientProfile'))
 const BookingChat = lazy(() => import('./pages/BookingChat'))
 const Configuracoes = lazy(() => import('./pages/Configuracoes'))
-const HostWelcome = lazy(() => import('./pages/HostWelcome'))
 const OnboardingWizard = lazy(() => import('./pages/OnboardingWizard'))
 const HostProfile = lazy(() => import('./pages/HostProfile'))
 const AvailabilityCalendar = lazy(() => import('./pages/AvailabilityCalendar'))
@@ -161,7 +160,7 @@ export default function App() {
           <Route path="/reserva/:id/chat" element={<ProtectedRoute><Layout noFooter fullHeight><BookingChat /></Layout></ProtectedRoute>} />
           <Route path="/favoritos" element={<ProtectedRoute><Layout><ClientProfile tab="favoritos" /></Layout></ProtectedRoute>} />
           <Route path="/anfitriao" element={<ProtectedRoute hostOnly><Layout><HostDashboard /></Layout></ProtectedRoute>} />
-          <Route path="/anfitriao/boas-vindas" element={<ProtectedRoute hostOnly><Layout><HostWelcome /></Layout></ProtectedRoute>} />
+          <Route path="/anfitriao/boas-vindas" element={<Navigate to="/anfitriao/cadastrar-espaco" replace />} />
           <Route path="/anfitriao/cadastrar-espaco" element={<ProtectedRoute hostOnly><Layout noFooter><OnboardingWizard /></Layout></ProtectedRoute>} />
           <Route path="/anfitriao/nova-piscina" element={<ProtectedRoute hostOnly><Layout noFooter><OnboardingWizard /></Layout></ProtectedRoute>} />
           <Route path="/anfitriao/:id/calendario" element={<ProtectedRoute hostOnly><Layout><AvailabilityCalendar /></Layout></ProtectedRoute>} />

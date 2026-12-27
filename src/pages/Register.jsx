@@ -68,7 +68,9 @@ export default function Register() {
         toast.success('Conta criada! Confirme pelo link enviado ao seu email.')
       }
       if (role === 'host') clearHostSignupPrefill(window.sessionStorage)
-      navigate(role === 'host' ? '/anfitriao/boas-vindas' : ((params.get('next') || '').startsWith('/') && !(params.get('next') || '').startsWith('//') ? params.get('next') : '/'))
+      // Quem se cadastra como anfitrião já escolheu anunciar: vai direto para o cadastro do espaço.
+      const cadastroEspaco = '/anfitriao/cadastrar-espaco'
+      navigate(role === 'host' ? (result?.session ? cadastroEspaco : `/entrar?next=${cadastroEspaco}`) : ((params.get('next') || '').startsWith('/') && !(params.get('next') || '').startsWith('//') ? params.get('next') : '/'))
     } catch (err) {
       toast.error(err.message || 'Erro ao criar conta')
     } finally { setLoading(false) }
