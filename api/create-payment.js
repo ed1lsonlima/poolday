@@ -127,8 +127,9 @@ export default async function handler(req, res) {
         external_reference: booking.id,
         metadata: { booking_id: booking.id, payment_stage: stage },
         // O booking vai na query string: é assim que o webhook descobre qual
-        // token de anfitrião usar pra consultar o pagamento.
-        notification_url: `${SITE_URL}/api/webhook?booking=${booking.id}&stage=${stage}`,
+        // token de anfitrião usar pra consultar o pagamento. source_news=webhooks pede só o
+        // aviso novo: o antigo (IPN) não pode ser validado pela assinatura e seria recusado.
+        notification_url: `${SITE_URL}/api/webhook?booking=${booking.id}&stage=${stage}&source_news=webhooks`,
         auto_return: 'approved',
         statement_descriptor: 'POOLDAY',
         marketplace_fee: platformFee > 0 ? platformFee : undefined,
