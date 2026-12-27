@@ -10,17 +10,18 @@
 //  Variáveis de ambiente necessárias no Vercel:
 //    RESEND_API_KEY     -> chave da conta do Resend (re_...)
 //    NOTIFICAR_EMAIL    -> para onde mandar o aviso
-//    WEBHOOK_SECRET     -> senha combinada com o webhook do Supabase
+//    (a senha do aviso fica no Vault do Supabase, criada pelo banco)
 //    RESEND_FROM        -> (opcional) remetente. Sem domínio verificado,
 //                          deixe em branco que usa onboarding@resend.dev
 // ============================================================================
 
-import crypto from 'crypto';
+import { createClient } from '@supabase/supabase-js';
+
+const db = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 
 // Tudo que vem do formulário é texto de desconhecido: nunca entra no e-mail como código.
 export const escaparHtml = valor => String(valor).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const texto = (valor, padrao) => (typeof valor === 'string' && valor.replace(/\s+/g, ' ').trim().slice(0, 200)) || padrao;
-const mesmoSegredo = (a, b) => { const [x, y] = [a, b].map(v => crypto.createHash('sha256').update(String(v || '')).digest()); return crypto.timingSafeEqual(x, y); };
 
 const REMETENTE_PADRAO = 'PoolDay <onboarding@resend.dev>';
 
@@ -31,10 +32,15 @@ export default async function handler(req, res) {
 
   // Só o webhook do Supabase conhece o segredo. Sem isso, qualquer um que
   // descobrisse a URL poderia encher a caixa de entrada de lead falso.
-  const segredo = process.env.WEBHOOK_SECRET;
-  if (!segredo || !mesmoSegredo(req.headers['x-poolday-secret'], segredo)) {
-    return res.status(401).json({ error: 'Não autorizado' });
+  // A senha fica só no Vault do banco, que responde apenas se a recebida está certa.
+  const recebida = req.headers['x-poolday-secret'];
+  if (typeof recebida !== 'string' || recebida.length < 24 || recebida.length > 200) return res.status(401).json({ error: 'Não autorizado' });
+  const { data: confere, error: falha } = await db.rpc('conferir_segredo_lead', { p_segredo: recebida });
+  if (falha) {
+    console.error('Não foi possível conferir a senha do aviso de lead:', falha.message);
+    return res.status(503).json({ error: 'Conferência indisponível' });
   }
+  if (confere !== true) return res.status(401).json({ error: 'Não autorizado' });
 
   const apiKey = process.env.RESEND_API_KEY;
   const destino = process.env.NOTIFICAR_EMAIL;

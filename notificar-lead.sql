@@ -1,2 +1,2 @@
 -- O aviso de anfitrião novo agora está em supabase/migrations/20261226143000_aviso_de_lead_no_vault.sql.
--- A senha fica só no Vault do Supabase e na Vercel. Nunca escreva o valor em arquivos do projeto.
+-- A senha é criada pelo banco e fica só no Vault do Supabase. Nunca escreva o valor em arquivos do projeto.

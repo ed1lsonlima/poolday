@@ -81,27 +81,40 @@ test('pagamento: funções de assinatura e número', () => {
 test('aviso de lead: exige a senha e nada do formulário vira código no e-mail', async () => {
   const saved = globalThis.fetch
   let email
-  Object.assign(process.env, { WEBHOOK_SECRET: SECRET, RESEND_API_KEY: 'x', NOTIFICAR_EMAIL: 'dono@exemplo.test' })
-  globalThis.fetch = async (_url, init) => { email = JSON.parse(init.body); return new Response('{}') }
+  const right = 'senha-de-teste-com-mais-de-24'
+  Object.assign(process.env, { RESEND_API_KEY: 'x', NOTIFICAR_EMAIL: 'dono@exemplo.test' })
+  let checkFails = false
+  globalThis.fetch = async (input, init) => {
+    if (String(input.url || input).includes('/rpc/conferir_segredo_lead')) return checkFails ? new Response('{"message":"fora"}', { status: 500 }) : new Response(JSON.stringify(JSON.parse(init.body).p_segredo === right), { headers: { 'Content-Type': 'application/json' } })
+    email = JSON.parse(init.body); return new Response('{}')
+  }
+  const silence = console.error; console.error = () => {}
   try {
     const bad = '<img src=x onerror="a">'
     const body = { record: { nome: `Ana\r\n${bad}`, cidade: bad, tipo_espaco: bad, origem: bad, whatsapp: '82999999999' } }
-    const denied = response(); await notificarLead({ method: 'POST', headers: { 'x-poolday-secret': 'errada' }, body }, denied)
-    assert.equal(denied.code, 401)
+    for (const headers of [{}, { 'x-poolday-secret': 'curta' }, { 'x-poolday-secret': 'errada-mas-com-tamanho-certo' }]) {
+      const denied = response(); await notificarLead({ method: 'POST', headers, body }, denied)
+      assert.equal(denied.code, 401)
+    }
+    checkFails = true
+    const down = response(); await notificarLead({ method: 'POST', headers: { 'x-poolday-secret': right }, body }, down)
+    assert.equal(down.code, 503)
+    checkFails = false
     assert.equal(email, undefined)
-    const ok = response(); await notificarLead({ method: 'POST', headers: { 'x-poolday-secret': SECRET }, body }, ok)
+    const ok = response(); await notificarLead({ method: 'POST', headers: { 'x-poolday-secret': right }, body }, ok)
     assert.equal(ok.code, 200)
     assert.doesNotMatch(email.html, /<img/)
     assert.equal(email.html.split('&lt;img').length - 1, 4)
     assert.doesNotMatch(email.subject, /[\r\n]/)
-  } finally { globalThis.fetch = saved; for (const key of ['WEBHOOK_SECRET', 'RESEND_API_KEY', 'NOTIFICAR_EMAIL']) delete process.env[key] }
+  } finally { console.error = silence; globalThis.fetch = saved; for (const key of ['RESEND_API_KEY', 'NOTIFICAR_EMAIL']) delete process.env[key] }
 })
 
 test('aviso de lead: a senha não fica em arquivo, só no Vault', () => {
   assert.doesNotMatch(read('notificar-lead.sql'), /v_seg|x-poolday-secret/)
   const sql = read('supabase/migrations/20261226143000_aviso_de_lead_no_vault.sql')
   assert.match(sql, /'x-poolday-secret',v_segredo/)
-  assert.match(sql, /vault\.decrypted_secrets/)
+  assert.match(sql, /vault\.create_secret\(replace\(gen_random_uuid/)
+  assert.match(sql, /revoke all on function public\.conferir_segredo_lead\(text\) from public, anon, authenticated/)
 })
 
 test('pausa da administração: banco protege, anfitrião vê e o Adm libera', () => {
