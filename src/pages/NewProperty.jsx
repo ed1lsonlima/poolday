@@ -10,6 +10,9 @@ import CityField from '../components/common/CityField'
 import ExemplosTexto from '../components/common/ExemplosTexto'
 import { EXEMPLOS_DESCRICAO, EXEMPLOS_REGRAS } from '../lib/exemplosAnuncio'
 import HostPriceField from '../components/common/HostPriceField'
+import GreenCheck from '../components/common/GreenCheck'
+import PropertyVideoField from '../components/common/PropertyVideoField'
+import { removeVideo } from '../lib/propertyVideo'
 import { buildPublicPropertyTitle, containsExternalContact } from '../lib/propertySafety'
 import VisitConsentField from '../components/host/VisitConsentField'
 
@@ -26,6 +29,9 @@ export default function NewProperty() {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [images, setImages] = useState([])
+  const [videoUrl, setVideoUrl] = useState(null)
+  const [savedVideoUrl, setSavedVideoUrl] = useState(null)
+  const [videoBusy, setVideoBusy] = useState(false)
   const [amenities, setAmenities] = useState([])
   const [availableDays, setAvailableDays] = useState([1,2,3,4,5,6,0])
   const [newAmenity, setNewAmenity] = useState('')
@@ -44,6 +50,8 @@ export default function NewProperty() {
     if (data) {
       setForm({ type: data.type, description: data.description || '', rules: data.rules || '', checkin_instructions: data.checkin_instructions || '', city: data.city, neighborhood: data.neighborhood || '', address: data.address || '', landmark: data.landmark || '', map_url: data.map_url || '', state: data.state || 'AL', cep: data.cep || '', price_per_day: data.price_per_day || data.price_per_hour, max_capacity: data.max_capacity, hora_inicio: data.hora_inicio ?? 8, hora_fim: data.hora_fim ?? 22, host_presence: data.host_presence || 'host' })
       setImages(data.images || [])
+      setVideoUrl(data.video_url || null)
+      setSavedVideoUrl(data.video_url || null)
       setAmenities((data.amenities || []).filter(a => a.localeCompare('Churrasco', 'pt-BR', { sensitivity: 'base' }) !== 0))
       setAvailableDays(data.available_days || [0,1,2,3,4,5,6])
     }
@@ -114,11 +122,12 @@ export default function NewProperty() {
     setLoading(true)
     try {
       const { municipality_code: _municipalityCode, ...propertyForm } = form
-      const payload = { ...propertyForm, name: buildPublicPropertyTitle({ ...form, amenities }), images, amenities, available_days: availableDays, host_id: user.id, is_active: false, price_per_hour: null, max_capacity: Number(form.max_capacity), price_per_day: Number(form.price_per_day), hora_inicio: Number(form.hora_inicio), hora_fim: Number(form.hora_fim), video_url: null, map_url: form.map_url?.trim() || null }
+      const payload = { ...propertyForm, name: buildPublicPropertyTitle({ ...form, amenities }), images, amenities, available_days: availableDays, host_id: user.id, is_active: false, price_per_hour: null, max_capacity: Number(form.max_capacity), price_per_day: Number(form.price_per_day), hora_inicio: Number(form.hora_inicio), hora_fim: Number(form.hora_fim), video_url: videoUrl, map_url: form.map_url?.trim() || null }
       if (isEditing) {
         const { data, error } = await supabase.from('properties').update(payload).eq('id', id).eq('host_id', user.id).select('id').single()
         if (error) throw error
         if (!data) throw new Error('Espaço não atualizado')
+        if (savedVideoUrl && savedVideoUrl !== videoUrl) removeVideo(supabase, savedVideoUrl)
         toast.success('Alterações enviadas para análise!')
       } else {
         const { error } = await supabase.from('properties').insert({ ...payload, visit_consent_at: new Date().toISOString() })
@@ -200,14 +209,19 @@ export default function NewProperty() {
             </div>
           </div>
 
+          {/* Vídeo */}
+          <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <PropertyVideoField userId={user?.id} value={videoUrl} onChange={setVideoUrl} onBusy={setVideoBusy}/>
+          </div>
+
           {/* Comodidades */}
           <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
             <h2 className="font-bold text-gray-800 mb-3">Comodidades</h2>
             <div className="flex flex-wrap gap-2 mb-3">
               {AMENITIES.map(a => (
-                <button key={a} type="button" onClick={() => toggleAmenity(a)}
-                  className={`px-3 py-1.5 rounded-full text-sm border-2 transition-all ${amenities.includes(a) ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}>
-                  {a}
+                <button key={a} type="button" onClick={() => toggleAmenity(a)} aria-pressed={amenities.includes(a)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border-2 transition-all ${amenities.includes(a) ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'}`}>
+                  {amenities.includes(a) && <GreenCheck/>}{a}
                 </button>
               ))}
             </div>
@@ -216,9 +230,9 @@ export default function NewProperty() {
             {customAmenities.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-3">
                 {customAmenities.map(a => (
-                  <span key={a} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm bg-primary-500 text-white">
-                    {a}
-                    <button type="button" onClick={() => removeAmenity(a)} className="hover:bg-white/20 rounded-full p-0.5 transition-colors" aria-label={`Remover ${a}`}>
+                  <span key={a} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border-2 border-primary-500 bg-primary-50 text-primary-700">
+                    <GreenCheck/>{a}
+                    <button type="button" onClick={() => removeAmenity(a)} className="hover:bg-primary-100 rounded-full p-0.5 transition-colors" aria-label={`Remover ${a}`}>
                       <X size={14}/>
                     </button>
                   </span>
@@ -292,7 +306,7 @@ export default function NewProperty() {
 
           <p className="text-sm text-gray-500">{isEditing ? 'Ao salvar, o anúncio volta para análise e fica oculto até a nova aprovação. Reservas já realizadas não são canceladas.' : 'Seu anúncio será analisado pela equipe PoolDay antes de aparecer nas buscas.'}</p>
           {!isEditing && <VisitConsentField checked={visitConsent} onChange={setVisitConsent}/>}
-          <button type="submit" disabled={loading || uploading} className="btn-primary w-full py-4 text-base">
+          <button type="submit" disabled={loading || uploading || videoBusy} className="btn-primary w-full py-4 text-base">
             {loading ? 'Enviando...' : (isEditing ? 'Salvar e enviar para análise' : 'Enviar espaço para análise')}
           </button>
         </form>

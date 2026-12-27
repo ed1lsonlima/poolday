@@ -19,11 +19,12 @@ test('verificação: sem prazo ou já verificado não mostra nada', () => {
   assert.equal(verificationStatus('data ruim', false, NOW).state, 'none')
 })
 
-test('verificação: o link do WhatsApp não leva dados pessoais e o passo a passo pede os 4 itens', () => {
+test('verificação: o link do WhatsApp não leva dados pessoais e o passo a passo pede só vídeo e Pix', () => {
   const link = verificationWhatsappLink()
   assert.match(link, /^https:\/\/wa\.me\/5582996987838\?text=/)
   assert.doesNotMatch(decodeURIComponent(link), /@/)
-  assert.equal(VERIFICATION_STEPS.length, 4)
+  assert.equal(VERIFICATION_STEPS.length, 2)
+  assert.doesNotMatch(VERIFICATION_STEPS.join(' '), /RG|CNH|selfie|documento/i)
 })
 
 test('"Não consegui entrar": vale no dia e até 12h do dia seguinte', () => {

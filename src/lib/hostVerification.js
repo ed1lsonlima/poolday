@@ -1,19 +1,17 @@
-// Verificação do anfitrião: o cadastro é livre, e os documentos têm prazo depois do primeiro espaço.
+// Verificação do anfitrião: o cadastro é livre, e o vídeo da piscina tem prazo de 15 dias depois do primeiro espaço.
 
 const POOLDAY_WHATSAPP = '5582996987838'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const VERIFICATION_STEPS = [
-  'Foto do RG ou da CNH, frente e verso.',
-  'Selfie segurando o documento.',
-  'Sua chave Pix, que precisa estar no mesmo nome do documento.',
-  'Vídeo curto mostrando o portão e o espaço anunciado.',
+  'Vídeo de até 1 minuto mostrando a piscina.',
+  'Sua chave Pix, no seu nome.',
 ]
 
 export const VISIT_CONSENT_TEXT = 'Concordo que o PoolDay pode visitar este espaço, com aviso prévio, para conferir se ele corresponde ao anúncio.'
 
 export function verificationWhatsappLink() {
-  const message = 'Olá, equipe PoolDay! Quero verificar minha conta de anfitrião. Vou enviar meus documentos.'
+  const message = 'Olá, equipe PoolDay! Quero verificar minha conta de anfitrião. Vou enviar o vídeo da piscina.'
   return `https://wa.me/${POOLDAY_WHATSAPP}?text=${encodeURIComponent(message)}`
 }
 

@@ -1,5 +1,6 @@
 import { EXIGIR_CODIGO_ADMIN, entrouComGoogle } from '../src/lib/adminAccess.js'
 import { createClient } from '@supabase/supabase-js'
+import { enviarEmailAprovacao } from './_lib/avisoAprovacao.js'
 import { coincidencias } from '../src/lib/referralAdmin.js'
 
 const db = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -89,7 +90,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ booking: bookingResult.data, messages: (messagesResult.data || []).reverse(), reports: reportsResult.data || [], moderation: moderationResult.data || [], acceptances: acceptanceResult.data || [], hasMore: messagesResult.data?.length === 500 })
     }
 
-    // Documentos da verificação: links temporários (10 min), abertos só aqui e registrados na auditoria.
+    // Vídeo da verificação (e documentos antigos, se houver): links temporários (10 min), abertos só aqui e registrados na auditoria.
     if (req.method === 'GET' && req.query?.action === 'verificacao-detail') {
       const hostId = req.query?.hostId
       if (!uuid.test(hostId || '')) return res.status(400).json({ error: 'Conta inválida.' })
@@ -100,6 +101,7 @@ export default async function handler(req, res) {
       if (auditError) throw auditError
       const arquivos = {}
       for (const campo of ['doc_frente', 'doc_verso', 'selfie', 'video']) {
+        if (!envio[campo]) { arquivos[campo] = null; continue }
         const { data: link } = await db.storage.from('verificacao-anfitriao').createSignedUrl(envio[campo], 600)
         arquivos[campo] = link?.signedUrl || null
       }
@@ -116,7 +118,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true })
       }
       if (!uuid.test(id || '') || typeof aprovar !== 'boolean' || (!aprovar && (motivo.length < 5 || motivo.length > 500))) return res.status(400).json({ error: 'Para recusar, explique o motivo ao anfitrião.' })
-      const { error } = await db.rpc('admin_decidir_verificacao', { p_actor: auth.user.id, p_host: id, p_aprovar: aprovar, p_motivo: aprovar ? (motivo || 'Documentos conferidos.') : motivo })
+      const { error } = await db.rpc('admin_decidir_verificacao', { p_actor: auth.user.id, p_host: id, p_aprovar: aprovar, p_motivo: aprovar ? (motivo || 'Vídeo conferido.') : motivo })
       if (error) { console.error('Verificação:', error.code); return res.status(400).json({ error: 'Não foi possível concluir. A verificação pode já ter sido analisada.' }) }
       return res.status(200).json({ success: true })
     }
@@ -145,6 +147,7 @@ export default async function handler(req, res) {
         if (verificacao.error) { console.error('Referral checklist:', verificacao.error.code); return res.status(400).json({ error: 'Não foi possível registrar a checklist.' }) }
         const aprovacao = await db.rpc('admin_action', { p_actor: auth.user.id, p_action: 'approve_property', p_id: indicacao.property_id, p_reason: `Aprovado com checklist de indicação: ${reason.trim()}` })
         if (aprovacao.error) { console.error('Referral approve:', aprovacao.error.code); return res.status(400).json({ error: 'Checklist salva, mas não foi possível aprovar o espaço.' }) }
+        await enviarEmailAprovacao(db, indicacao.property_id)
         return res.status(200).json({ success: true })
       }
       if (action === 'configurar_programa' && (!dados || typeof dados !== 'object')) return res.status(400).json({ error: 'Configuração inválida.' })
@@ -160,12 +163,13 @@ export default async function handler(req, res) {
       const resolvedReason = approval ? 'Aprovado após revisão do anúncio.' : reason.trim()
       const { error } = await db.rpc('admin_action', { p_actor: auth.user.id, p_action: action, p_id: id, p_reason: resolvedReason })
       if (error) { console.error('Admin action:', error.code); return res.status(400).json({ error: 'Não foi possível concluir. Verifique o registro, o motivo e se a conta é protegida.' }) }
+      if (approval) await enviarEmailAprovacao(db, id)
       return res.status(200).json({ success: true })
     }
 
     const [users, properties, bookings, payments, events, audit, referral] = await Promise.all([
       rows('profiles', 'id,name,email,phone,city,state,municipality_code,role,verified,suspended,mp_connected,created_at'),
-      rows('properties', 'id,host_id,name,description,address,city,state,price_per_day,images,is_active,moderation_status,moderation_note,created_at'),
+      rows('properties', 'id,host_id,name,description,address,city,state,price_per_day,images,video_url,is_active,moderation_status,moderation_note,created_at'),
       rows('bookings', 'id,client_id,host_id,property_id,date,status,total_amount,paid_amount,payment_state,platform_fee,host_amount,promotion_applied,hold_expires_at,created_at,payment_id,cancelled_by,refunded_amount'),
       rows('payment_ledger', '*'), rows('admin_events', '*'), rows('admin_audit', 'id,actor_id,action,entity_id,reason,created_at'),
       referralData(),

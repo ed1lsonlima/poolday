@@ -6,7 +6,7 @@ export default function AcordoAnfitriao() {
       <p>Este Acordo estabelece as condições específicas para quem anuncia espaços como Anfitrião no PoolDay, complementando os Termos de Uso gerais da plataforma.</p>
 
       <h2>1. Cadastro do espaço</h2>
-      <p>O Anfitrião declara ter autorização legal para alugar o espaço anunciado (seja como proprietário ou responsável autorizado) e se compromete a manter as informações do anúncio — fotos, preço, capacidade, comodidades e regras — sempre atualizadas e verdadeiras.</p>
+      <p>O Anfitrião declara ter autorização legal para alugar o espaço anunciado (seja como proprietário ou responsável autorizado) e se compromete a manter as informações do anúncio — fotos, vídeo, preço, capacidade, comodidades e regras — sempre atualizadas e verdadeiras.</p>
 
       <h2>2. Taxa de serviço</h2>
       <p>O PoolDay cobra do Anfitrião uma taxa de serviço de 7% sobre a diária anunciada, a partir da 4ª reserva. Nas 3 primeiras reservas, a taxa é de 0%. O Hóspede paga a diária anunciada mais uma taxa de serviço de 8%, em todas as reservas, e paga o valor total no momento da reserva. A taxa do Hóspede é do PoolDay e não faz parte do valor do Anfitrião. Tarifas de processamento, disponibilidade e prazos seguem também as condições do Mercado Pago conectado no painel.</p>
@@ -27,7 +27,7 @@ export default function AcordoAnfitriao() {
       <p>O PoolDay pode suspender ou remover anúncios que violem este Acordo, os Termos de Uso, ou que recebam reclamações recorrentes de Hóspedes.</p>
 
       <h2>8. Verificação e visita</h2>
-      <p>Depois de cadastrar o primeiro espaço, o Anfitrião tem 7 dias para enviar seus documentos pelo próprio painel do PoolDay, na seção "Verifique sua conta" (foto do documento frente e verso, selfie com o documento, vídeo do espaço e chave Pix no mesmo nome). Depois desse prazo, sem verificação, o espaço deixa de receber novas reservas, e as já existentes continuam valendo. Ao publicar um espaço, o Anfitrião aceita que o PoolDay pode visitá-lo, com aviso prévio, para conferir se ele corresponde ao anúncio.</p>
+      <p>Depois de cadastrar o primeiro espaço, o Anfitrião tem 15 dias para enviar, pelo próprio painel do PoolDay, um vídeo de até 1 minuto da piscina e uma chave Pix em seu nome. Depois desse prazo, sem verificação, o espaço deixa de receber novas reservas, e as já existentes continuam valendo. Ao publicar um espaço, o Anfitrião aceita que o PoolDay pode visitá-lo, com aviso prévio, para conferir se ele corresponde ao anúncio.</p>
 
       <h2>9. Relação de emprego</h2>
       <p>A atuação como Anfitrião no PoolDay não gera vínculo empregatício, societário ou de representação entre o Anfitrião e o PoolDay.</p>

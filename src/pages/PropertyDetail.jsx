@@ -4,15 +4,14 @@ import { supabase } from '../lib/supabase'
 import { useClientesAbertos } from '../lib/clientesAbertos'
 import ListaEspera from '../components/common/ListaEspera'
 import { useAuth } from '../context/AuthContext'
-import { MapPin, Users, Clock, Shield, Star, ChevronLeft, ChevronRight, Heart, Share2, CheckCircle, X } from 'lucide-react'
+import { MapPin, Users, Clock, Shield, Star, ChevronLeft, ChevronRight, Heart, Share2, CheckCircle, Play, X } from 'lucide-react'
 import toast from 'react-hot-toast'
+import GreenCheck from '../components/common/GreenCheck'
 import BookingCalendar from '../components/common/BookingCalendar'
 import { guestTotal } from '../lib/hostPricing'
 import { withReviewAuthors } from '../lib/publicProfiles'
 import { publicFirstName } from '../lib/propertySafety'
 import { paymentPlanForDate } from '../lib/bookingPolicy'
-
-const amenityIcons = { 'Banheiro': '🚻', 'Área coberta': '⛱️', 'Piscina': '🏊', 'Wi-Fi': '📶', 'Estacionamento': '🚗', 'Churrasqueira': '🍖', 'Spa': '🛁', 'Toalhas': '🛁', 'Drinks': '🥤', 'Vista mar': '🌊', 'Jardim': '🌿', 'Deck': '🪵' }
 
 export default function PropertyDetail() {
   const { id } = useParams()
@@ -33,11 +32,12 @@ export default function PropertyDetail() {
   const [quote, setQuote] = useState(null)
   const [quoteLoading, setQuoteLoading] = useState(false)
   const [lightbox, setLightbox] = useState(false)
+  const [videoOpen, setVideoOpen] = useState(false)
   const propertyRequest = useRef(0)
 
   useEffect(() => {
     const request = ++propertyRequest.current
-    setLoading(true); setProperty(null); setHost(null); setReviews([]); setImgIndex(0); setSelectedDate(''); setUnavailableDates(new Set()); setLightbox(false)
+    setLoading(true); setProperty(null); setHost(null); setReviews([]); setImgIndex(0); setSelectedDate(''); setUnavailableDates(new Set()); setLightbox(false); setVideoOpen(false)
     fetchProperty(request)
     return () => { propertyRequest.current++ }
   }, [id])
@@ -65,11 +65,11 @@ export default function PropertyDetail() {
     return () => controller.abort()
   }, [property?.id, selectedDate, user?.id])
   useEffect(() => {
-    if (!lightbox) return
-    const onKey = e => { if (e.key === 'Escape') setLightbox(false) }
+    if (!lightbox && !videoOpen) return
+    const onKey = e => { if (e.key === 'Escape') { setLightbox(false); setVideoOpen(false) } }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [lightbox])
+  }, [lightbox, videoOpen])
 
   async function fetchProperty(request) {
     // Só no ambiente local: /espaco/exemplo mostra um espaço fictício para fotos de divulgação.
@@ -225,6 +225,7 @@ export default function PropertyDetail() {
             </div>
           </>
         )}
+        {property.video_url && <button type="button" onClick={() => setVideoOpen(true)} className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 bg-white/95 rounded-full px-4 py-2.5 text-sm font-semibold text-gray-800 shadow hover:bg-white"><Play size={16} className="fill-current"/>Ver vídeo</button>}
         <div className="absolute top-4 left-4 flex gap-2">
           <button aria-label="Voltar" onClick={() => navigate(-1)} className="bg-white/90 backdrop-blur-sm rounded-full p-2 hover:bg-white shadow"><ChevronLeft size={20}/></button>
         </div>
@@ -292,7 +293,7 @@ export default function PropertyDetail() {
                 <div className="flex flex-wrap gap-2">
                   {property.amenities.map((a, i) => (
                     <span key={i} className="flex items-center gap-1.5 border border-gray-200 text-gray-600 text-sm px-3 py-1.5 rounded-full">
-                      {amenityIcons[a] || '✓'} {a}
+                      <GreenCheck/>{a}
                     </span>
                   ))}
                 </div>
@@ -426,6 +427,12 @@ export default function PropertyDetail() {
           {bookingLoading ? 'Aguarde...' : paymentSummary?.paymentPlan === 'deposit' ? 'Pagar 50%' : 'Reservar'}
         </button>
       </div>
+      {/* Vídeo: só carrega quando a pessoa toca em "Ver vídeo" */}
+      {videoOpen && <div role="dialog" aria-modal="true" aria-label="Vídeo do espaço" className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center" onClick={() => setVideoOpen(false)}>
+        <button type="button" onClick={() => setVideoOpen(false)} className="absolute top-4 right-4 text-white/80 hover:text-white p-2 z-10" aria-label="Fechar vídeo"><X size={28}/></button>
+        <video src={property.video_url} controls autoPlay playsInline className="max-h-[85vh] max-w-[95vw]" onClick={e => e.stopPropagation()}/>
+      </div>}
+
       {/* Lightbox */}
       {lightbox && (
         <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center" onClick={() => setLightbox(false)}>

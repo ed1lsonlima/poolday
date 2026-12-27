@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { formatDateBR } from '../lib/formatDate'
 import { clearPropertyDraft, loadPropertyDraft } from '../lib/propertyDraft'
 import HostVerificationCard from '../components/host/HostVerificationCard'
+import PropertyReviewNotice from '../components/host/PropertyReviewNotice'
 import HostCpfCard from '../components/host/HostCpfCard'
 
 function ActionButton({ icon, label, onClick, variant = 'primary', disabled = false }) {
@@ -255,6 +256,7 @@ export default function HostDashboard() {
 
         {tab === 'dashboard' && (
           <>
+            <PropertyReviewNotice properties={properties} needsVerification={!profile?.verified}/>
             {draft && <div className="rounded-2xl border border-primary-200 bg-primary-50 p-4 mb-5">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex-1 min-w-52"><p className="font-bold text-primary-800 text-sm">Você tem um espaço em rascunho</p><p className="text-xs text-primary-700 mt-1">Salvo neste aparelho. Continue de onde parou antes de enviar para análise.</p></div>
@@ -271,7 +273,6 @@ export default function HostDashboard() {
               </div>}
             </div>}
             <HostCpfCard userId={user?.id}/>
-            <HostVerificationCard dueAt={verificationDueAt} verified={profile?.verified} userId={user?.id}/>
             <div className="bg-gradient-to-r from-orange-50 to-primary-50 border border-orange-100 rounded-2xl p-4 mb-6">
               <p className="font-bold text-gray-800 text-sm">🎁 Oferta de lançamento: 3 reservas com taxa zero</p>
               <p className="text-gray-600 text-xs mt-1">{promoRemaining > 0 ? `Você ainda tem ${promoRemaining} reserva${promoRemaining > 1 ? 's' : ''} recebendo 100% do valor anunciado.` : 'Suas 3 reservas promocionais foram utilizadas. Nas próximas, a taxa do anfitrião é de 7%.'}</p>
@@ -328,6 +329,8 @@ export default function HostDashboard() {
                 </div>
               )}
             </div>
+
+            <HostVerificationCard dueAt={verificationDueAt} verified={profile?.verified} userId={user?.id}/>
 
             {/* Reservas */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">

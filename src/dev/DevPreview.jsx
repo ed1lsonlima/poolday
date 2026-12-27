@@ -6,6 +6,7 @@ import { Painel } from '../painel/PainelApp'
 import HostVerificationCard from '../components/host/HostVerificationCard'
 import VisitConsentField from '../components/host/VisitConsentField'
 import HostPriceField from '../components/common/HostPriceField'
+import PropertyVideoField from '../components/common/PropertyVideoField'
 import ArrivalFields from '../components/common/ArrivalFields'
 import ExemplosTexto from '../components/common/ExemplosTexto'
 import PropertyCard from '../components/common/PropertyCard'
@@ -65,7 +66,7 @@ function AdminPreview() {
 
 function VerificationPreview() {
   const [checked, setChecked] = useState(false)
-  return <div className="max-w-3xl mx-auto p-4 space-y-4"><HostVerificationCard dueAt={day(-5)} verified={false}/><HostVerificationCard dueAt={day(1)} verified={false}/><VisitConsentField checked={checked} onChange={setChecked}/></div>
+  return <div className="max-w-3xl mx-auto p-4 space-y-4"><HostVerificationCard dueAt={day(-15)} verified={false} userId={uid(2)}/><HostVerificationCard dueAt={day(1)} verified={false} userId={uid(5)}/><VisitConsentField checked={checked} onChange={setChecked}/></div>
 }
 
 export const painelExemplo = {"dias":7,"gerado_em":"2026-12-07T20:48:47.561Z","visitas":{"visitantes":38,"paginas":142,"fora_do_brasil":9,"por_dia":[{"dia":"2026-12-01","visitantes":4,"cadastros":0},{"dia":"2026-12-02","visitantes":7,"cadastros":1},{"dia":"2026-12-03","visitantes":3,"cadastros":0},{"dia":"2026-12-04","visitantes":9,"cadastros":0},{"dia":"2026-12-05","visitantes":12,"cadastros":2},{"dia":"2026-12-06","visitantes":6,"cadastros":0},{"dia":"2026-12-07","visitantes":10,"cadastros":1}],"origens":[{"nome":"instagram","total":17},{"nome":"direto","total":12},{"nome":"whatsapp","total":6},{"nome":"google","total":3}],"cidades":[{"nome":"Palmeira dos Índios / AL","total":14},{"nome":"Maceió / AL","total":9},{"nome":"Arapiraca / AL","total":5},{"nome":"Curitiba / PR","total":1}]},"pessoas":{"clientes":21,"anfitrioes":4,"novos_no_periodo":4,"ultimos_cadastros":[{"nome":"Maria Souza","tipo":"client","cidade":"Maceió / AL","criado":"2026-12-07T19:48:47.562Z"},{"nome":"João Lima","tipo":"host","cidade":"Arapiraca / AL","criado":"2026-12-05T20:48:47.562Z"}]},"espacos":{"no_ar":3,"em_analise":1},"reservas":{"confirmadas":5,"no_periodo":2,"proximas":[{"data":"2026-12-13","espaco":"Chácara Recanto","total":450},{"data":"2026-12-20","espaco":"Piscina do Sol","total":380}]},"dinheiro":{"pago_total":2150,"pago_no_periodo":830,"comissao_total":180},"alertas":{"urgentes":1,"lista":[]},"indicacoes":{"em_andamento":2,"a_pagar":1}}
@@ -85,6 +86,7 @@ function CadastroPreview() {
   const update = (campo, valor) => setForm(anterior => ({ ...anterior, [campo]: valor }))
   return <main className="max-w-2xl mx-auto p-4 space-y-4 bg-gray-50">
     <div className="card p-5"><HostPriceField value={form.price_per_day} onChange={valor => update('price_per_day', valor)}/></div>
+    <div className="card p-5"><PropertyVideoField userId="00000000-0000-4000-8000-000000000001" value={form.video_url} onChange={valor => update('video_url', valor)}/></div>
     <div className="card p-5"><p className="text-sm font-semibold text-gray-700 mb-1.5">Descrição pública</p><textarea aria-label="Descrição" className="input-field min-h-24" value={form.description} onChange={e => update('description', e.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_DESCRICAO} value={form.description} onChange={valor => update('description', valor)}/>
       <p className="text-sm font-semibold text-gray-700 mb-1.5 mt-5">Regras</p><textarea aria-label="Regras" className="input-field min-h-24" value={form.rules} onChange={e => update('rules', e.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_REGRAS} value={form.rules} onChange={valor => update('rules', valor)}/></div>
     <div className="card p-5"><ArrivalFields form={form} update={update}/></div>

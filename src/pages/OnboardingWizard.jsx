@@ -9,6 +9,8 @@ import CityField from '../components/common/CityField'
 import ExemplosTexto from '../components/common/ExemplosTexto'
 import { EXEMPLOS_DESCRICAO, EXEMPLOS_REGRAS } from '../lib/exemplosAnuncio'
 import HostPriceField from '../components/common/HostPriceField'
+import GreenCheck from '../components/common/GreenCheck'
+import PropertyVideoField from '../components/common/PropertyVideoField'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { buildPublicPropertyTitle, containsExternalContact } from '../lib/propertySafety'
@@ -43,6 +45,8 @@ export default function OnboardingWizard() {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [images, setImages] = useState([])
+  const [videoUrl, setVideoUrl] = useState(null)
+  const [videoBusy, setVideoBusy] = useState(false)
   const [amenities, setAmenities] = useState([])
   const [availableDays, setAvailableDays] = useState([0, 1, 2, 3, 4, 5, 6])
   const [newAmenity, setNewAmenity] = useState('')
@@ -60,6 +64,7 @@ export default function OnboardingWizard() {
       if (saved) {
         setForm(previous => ({ ...previous, ...saved.form, type: TYPES.some(type => type.id === saved.form?.type) ? saved.form.type : 'pool' }))
         setImages(Array.isArray(saved.images) ? saved.images : [])
+        setVideoUrl(typeof saved.videoUrl === 'string' ? saved.videoUrl : null)
         setAmenities(Array.isArray(saved.amenities) ? saved.amenities : [])
         setAvailableDays(Array.isArray(saved.availableDays) ? saved.availableDays : [0, 1, 2, 3, 4, 5, 6])
         setStep(Math.min(Number(saved.step) || 0, STEPS.length - 1))
@@ -70,13 +75,13 @@ export default function OnboardingWizard() {
 
   useEffect(() => {
     if (!draftKey || !restored.current) return
-    if (!step && !form.city && !form.neighborhood && !form.address && !form.price_per_day && !form.max_capacity && !images.length && !amenities.length) return
+    if (!step && !form.city && !form.neighborhood && !form.address && !form.price_per_day && !form.max_capacity && !images.length && !videoUrl && !amenities.length) return
     const timer = setTimeout(() => {
-      setDraftStatus(savePropertyDraft(localStorage, draftKey, { form, images, amenities, availableDays, step })
+      setDraftStatus(savePropertyDraft(localStorage, draftKey, { form, images, videoUrl, amenities, availableDays, step })
         ? 'Rascunho salvo neste aparelho' : 'Não foi possível salvar o rascunho')
     }, 350)
     return () => clearTimeout(timer)
-  }, [availableDays, amenities, draftKey, form, images, step])
+  }, [availableDays, amenities, draftKey, form, images, videoUrl, step])
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [step])
 
@@ -139,7 +144,7 @@ export default function OnboardingWizard() {
     try {
       const { municipality_code: _municipalityCode, ...propertyForm } = form
       const payload = {
-        ...propertyForm, name: publicTitle, images, amenities, available_days: availableDays,
+        ...propertyForm, name: publicTitle, images, video_url: videoUrl, amenities, available_days: availableDays,
         host_id: user.id, is_active: false, price_per_hour: null,
         max_capacity: Number(form.max_capacity), price_per_day: Number(form.price_per_day),
         hora_inicio: Number(form.hora_inicio), hora_fim: Number(form.hora_fim), map_url: form.map_url.trim() || null,
@@ -171,14 +176,14 @@ export default function OnboardingWizard() {
 
         {step === 0 ? <SpaceStep form={form} update={update} setForm={setForm} title={publicTitle}/> : null}
         {step === 1 ? <ScheduleStep form={form} update={update} availableDays={availableDays} toggleDay={toggleDay}/> : null}
-        {step === 2 ? <MediaStep images={images} setImages={setImages} uploading={uploading} uploadImage={uploadImage} chooseCover={chooseCover} amenities={amenities} toggleAmenity={toggleAmenity} newAmenity={newAmenity} setNewAmenity={setNewAmenity} addCustomAmenity={addCustomAmenity}/> : null}
-        {step === 3 ? <ReviewStep form={form} update={update} title={publicTitle} images={images} amenities={amenities}/> : null}
+        {step === 2 ? <MediaStep userId={user?.id} videoUrl={videoUrl} setVideoUrl={setVideoUrl} setVideoBusy={setVideoBusy} images={images} setImages={setImages} uploading={uploading} uploadImage={uploadImage} chooseCover={chooseCover} amenities={amenities} toggleAmenity={toggleAmenity} newAmenity={newAmenity} setNewAmenity={setNewAmenity} addCustomAmenity={addCustomAmenity}/> : null}
+        {step === 3 ? <ReviewStep form={form} update={update} title={publicTitle} images={images} videoUrl={videoUrl} amenities={amenities}/> : null}
         {step === 3 ? <div className="mt-4"><VisitConsentField checked={visitConsent} onChange={setVisitConsent}/></div> : null}
 
         <div className="flex justify-between gap-3 mt-6">
           {step > 0 ? <button type="button" onClick={goBack} className="btn-secondary py-3 px-5">Voltar</button> : <div/>}
           {step < STEPS.length - 1
-            ? <button type="button" onClick={goNext} className="btn-primary flex items-center gap-2 py-3 px-6">Continuar <ChevronRight size={17}/></button>
+            ? <button type="button" onClick={goNext} disabled={videoBusy || uploading} className="btn-primary flex items-center gap-2 py-3 px-6">Continuar <ChevronRight size={17}/></button>
             : <button type="button" onClick={handlePublish} disabled={loading || uploading} className="btn-primary flex items-center gap-2 py-3 px-6">{loading ? 'Enviando...' : <>Enviar para análise <Check size={17}/></>}</button>}
         </div>
       </div>
@@ -206,18 +211,19 @@ function HourSelect({ value, onChange, min = 0, max = 23, ariaLabel }) {
   return <select aria-label={ariaLabel} value={value} onChange={event => onChange(event.target.value)} className="input-field w-auto py-2">{Array.from({ length: 24 }, (_, hour) => hour).filter(hour => hour >= min && hour <= max).map(hour => <option key={hour} value={hour}>{String(hour).padStart(2, '0')}h</option>)}</select>
 }
 
-function MediaStep({ images, setImages, uploading, uploadImage, chooseCover, amenities, toggleAmenity, newAmenity, setNewAmenity, addCustomAmenity }) {
+function MediaStep({ userId, videoUrl, setVideoUrl, setVideoBusy, images, setImages, uploading, uploadImage, chooseCover, amenities, toggleAmenity, newAmenity, setNewAmenity, addCustomAmenity }) {
   return <div className="space-y-4">
     <div className="card p-5 sm:p-7"><div className="flex items-center gap-2 mb-2"><Camera size={20} className="text-primary-500"/><h2 className="font-bold text-gray-800">Fotos do espaço *</h2></div><div className="rounded-xl border border-amber-200 bg-amber-50 p-3 mb-4 text-xs text-amber-900 leading-relaxed"><b>Importante:</b> não envie fotos nem vídeos com o nome comercial do espaço, placa, telefone, WhatsApp, @ de rede social, QR Code, link ou marca-d’água. Esse conteúdo não será aprovado.</div><div className="grid sm:grid-cols-3 gap-2 text-xs text-gray-500 mb-4"><span>✓ Use boa iluminação</span><span>✓ Mostre a área inteira</span><span>✓ Recomendamos 3 ou mais fotos</span></div><div className="grid grid-cols-2 sm:grid-cols-3 gap-3">{images.map((image, index) => <div key={image} className="relative aspect-square rounded-xl overflow-hidden bg-gray-100"><img src={image} alt={`Foto ${index + 1} do espaço`} className="w-full h-full object-cover"/><button type="button" onClick={() => setImages(previous => previous.filter((_, itemIndex) => itemIndex !== index))} aria-label="Remover foto" className="absolute top-2 right-2 bg-white rounded-full p-1 shadow"><X size={15} className="text-red-500"/></button>{index === 0 ? <span className="absolute bottom-2 left-2 bg-black/65 text-white text-xs px-2 py-1 rounded-full">Capa</span> : <button type="button" onClick={() => chooseCover(index)} className="absolute bottom-2 left-2 bg-white/95 text-gray-700 text-[11px] font-semibold px-2 py-1 rounded-full shadow">Usar como capa</button>}</div>)}{images.length < 10 ? <label className="aspect-square rounded-xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center cursor-pointer hover:border-primary-400 hover:bg-primary-50">{uploading ? <div className="animate-spin w-6 h-6 border-2 border-primary-500 border-t-transparent rounded-full"/> : <><Upload size={22} className="text-gray-400 mb-1"/><span className="text-xs font-semibold text-gray-500">Adicionar foto</span></>}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event => uploadImage(event.target.files?.[0])} disabled={uploading}/></label> : null}</div></div>
-    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">O que está incluído?</h2><div className="flex flex-wrap gap-2 mb-4">{[...AMENITIES, ...amenities.filter(item => !AMENITIES.includes(item))].map(item => <button key={item} type="button" onClick={() => toggleAmenity(item)} className={`px-3 py-2 rounded-full text-sm border-2 ${amenities.includes(item) ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600'}`}>{amenities.includes(item) ? '✓ ' : ''}{item}</button>)}</div><div className="flex gap-2"><input className="input-field flex-1" placeholder="Outra comodidade" value={newAmenity} onChange={event => setNewAmenity(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addCustomAmenity() } }}/><button type="button" onClick={addCustomAmenity} aria-label="Adicionar comodidade" className="bg-primary-500 text-white px-4 rounded-xl"><Plus size={17}/></button></div></div>
+    <div className="card p-5 sm:p-7"><PropertyVideoField userId={userId} value={videoUrl} onChange={setVideoUrl} onBusy={setVideoBusy}/></div>
+    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">O que está incluído?</h2><div className="flex flex-wrap gap-2 mb-4">{[...AMENITIES, ...amenities.filter(item => !AMENITIES.includes(item))].map(item => <button key={item} type="button" onClick={() => toggleAmenity(item)} aria-pressed={amenities.includes(item)} className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm border-2 ${amenities.includes(item) ? 'border-primary-500 bg-primary-50 text-primary-700' : 'border-gray-200 text-gray-600'}`}>{amenities.includes(item) && <GreenCheck/>}{item}</button>)}</div><div className="flex gap-2"><input className="input-field flex-1" placeholder="Outra comodidade" value={newAmenity} onChange={event => setNewAmenity(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addCustomAmenity() } }}/><button type="button" onClick={addCustomAmenity} aria-label="Adicionar comodidade" className="bg-primary-500 text-white px-4 rounded-xl"><Plus size={17}/></button></div></div>
   </div>
 }
 
-function ReviewStep({ form, update, title, images, amenities }) {
+function ReviewStep({ form, update, title, images, videoUrl, amenities }) {
   return <div className="space-y-4">
     <div className="card p-5 sm:p-7 space-y-5"><div><label className="text-sm font-semibold text-gray-700 mb-1.5 block">Descrição pública <span className="font-normal text-gray-400">(opcional)</span></label><textarea className="input-field resize-y min-h-32" placeholder="Conte como é o espaço e o que torna a experiência especial." value={form.description} onChange={event => update('description', event.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_DESCRICAO} value={form.description} onChange={value => update('description', value)}/><p className="text-xs text-gray-500 mt-1">Pode ser uma frase simples. Não inclua telefone ou redes sociais.</p></div><div><label className="text-sm font-semibold text-gray-700 mb-1.5 block">Regras <span className="font-normal text-gray-400">(opcional)</span></label><textarea className="input-field resize-y min-h-24" placeholder="Escreva suas regras ou escolha abaixo." value={form.rules} onChange={event => update('rules', event.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_REGRAS} value={form.rules} onChange={value => update('rules', value)}/></div></div>
     <div className="card p-5 sm:p-7"><ArrivalFields form={form} update={update}/></div>
-    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">Confira seu anúncio</h2><div className="rounded-xl bg-primary-50 p-4 mb-4"><p className="text-xs font-bold uppercase text-primary-600">Título público</p><p className="font-bold text-gray-900 mt-1">{title}</p></div><dl className="grid sm:grid-cols-2 gap-3 text-sm"><Summary label="Local aproximado" value={[form.neighborhood, form.city, form.state].filter(Boolean).join(', ')}/><Summary label="Diária" value={`R$ ${money(form.price_per_day)}`}/><Summary label="Horário" value={`${String(form.hora_inicio).padStart(2, '0')}h às ${String(form.hora_fim).padStart(2, '0')}h`}/><Summary label="Conteúdo" value={`${images.length} ${images.length === 1 ? 'foto' : 'fotos'} · ${amenities.length} ${amenities.length === 1 ? 'comodidade' : 'comodidades'}`}/></dl><div className="flex items-start gap-2 text-xs text-gray-500 border-t mt-4 pt-4"><ShieldCheck size={17} className="text-primary-500 shrink-0"/><p>O anúncio será revisado. Foto ou texto com contato, marca, QR Code ou instrução para reservar por fora será recusado.</p></div></div>
+    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">Confira seu anúncio</h2><div className="rounded-xl bg-primary-50 p-4 mb-4"><p className="text-xs font-bold uppercase text-primary-600">Título público</p><p className="font-bold text-gray-900 mt-1">{title}</p></div><dl className="grid sm:grid-cols-2 gap-3 text-sm"><Summary label="Local aproximado" value={[form.neighborhood, form.city, form.state].filter(Boolean).join(', ')}/><Summary label="Diária" value={`R$ ${money(form.price_per_day)}`}/><Summary label="Horário" value={`${String(form.hora_inicio).padStart(2, '0')}h às ${String(form.hora_fim).padStart(2, '0')}h`}/><Summary label="Conteúdo" value={`${images.length} ${images.length === 1 ? 'foto' : 'fotos'}${videoUrl ? ' · 1 vídeo' : ''} · ${amenities.length} ${amenities.length === 1 ? 'comodidade' : 'comodidades'}`}/></dl><div className="flex items-start gap-2 text-xs text-gray-500 border-t mt-4 pt-4"><ShieldCheck size={17} className="text-primary-500 shrink-0"/><p>O anúncio será revisado. Foto ou texto com contato, marca, QR Code ou instrução para reservar por fora será recusado.</p></div></div>
   </div>
 }
 
