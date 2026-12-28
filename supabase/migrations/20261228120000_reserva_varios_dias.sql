@@ -298,7 +298,7 @@ alter policy "Criar avaliacao" on public.reviews with check (
 
 -- 10. Pagamento atrasado --------------------------------------------------------------------
 -- Igual à função atual, com três mudanças: usa a trava da agenda do espaço, não confirma se o prazo venceu
--- e o anfitrião já fechou um dos dias, e avisa o cliente quando o pagamento chega tarde.
+-- e o anfitrião já fechou um dos dias, e avisa o cliente quando a reserva já estava encerrada.
 create or replace function public.record_installment_payment(p_payment jsonb)
 returns void language plpgsql set search_path to '' as $function$
 declare b public.bookings%rowtype; previous public.payment_ledger%rowtype;
@@ -358,7 +358,7 @@ begin
     values('fee-missing:'||v_id,'payment_conflict','urgent','Pagamento sem a taxa do PoolDay',
       'O Mercado Pago aprovou o pagamento '||v_id||', mas a taxa recebida foi R$ '||to_char(coalesce(v_fee,0),'FM999999990D00')||' e o esperado era R$ '||to_char(coalesce(v_expected_fee,0),'FM999999990D00')
       ||'. Este pagamento não confirmou a reserva. Confira no Mercado Pago e fale com o cliente e o anfitrião.',b.id) on conflict(event_key) do nothing;
-    if b.status='pending' then
+    if b.status in ('pending','cancelled') then
       perform poolday_private.notify_booking('fee-missing:client:'||v_id,b.client_id,b.id,'payment','Pagamento em conferência',
         'Seu pagamento foi aprovado e está em conferência. Não pague de novo. Se precisar, fale com o suporte do PoolDay.','/reservas');
     end if;
@@ -383,7 +383,7 @@ begin
       'Conferir pagamento e realizar eventual reembolso no Mercado Pago.',b.id) on conflict(event_key) do nothing;
     if b.status='cancelled' then
       perform poolday_private.notify_booking('late-payment:client:'||v_id,b.client_id,b.id,'payment','Pagamento em conferência',
-        'Seu pagamento foi aprovado depois do prazo, e a reserva não foi confirmada. Não pague de novo. A equipe do PoolDay foi avisada. Se precisar, fale com o suporte.','/reservas');
+        'Seu pagamento foi aprovado, mas a reserva já estava encerrada e não foi confirmada. Não pague de novo. A equipe do PoolDay foi avisada. Se precisar, fale com o suporte.','/reservas');
     end if;
   end if;
 
@@ -489,3 +489,29 @@ begin
   ) into v_result;
   return v_result;
 end $function$;
+
+-- 12. Conta do Mercado Pago: não pode ser trocada enquanto houver reserva paga até o último dia dela
+create or replace function public.upsert_mp_credentials(p_host_id uuid, p_mp_user_id text, p_mp_access_token text, p_mp_refresh_token text, p_mp_public_key text, p_mp_token_expires_at timestamp with time zone)
+returns void language plpgsql security definer set search_path to 'public' as $function$
+begin
+  if exists(select 1 from mp_credentials c where c.host_id = p_host_id and c.mp_user_id is distinct from p_mp_user_id)
+    and exists(select 1 from bookings b where b.host_id = p_host_id and b.paid_amount > 0
+      and (b.payment_state = 'refund_pending' or (b.status in ('pending','confirmed') and b.end_date >= (now() at time zone 'America/Maceio')::date))) then
+    raise exception 'CONTA_MP_BLOQUEADA';
+  end if;
+
+  INSERT INTO mp_credentials (host_id, mp_user_id, mp_access_token, mp_refresh_token, mp_public_key, mp_token_expires_at, updated_at)
+  VALUES (p_host_id, p_mp_user_id, p_mp_access_token, p_mp_refresh_token, p_mp_public_key, p_mp_token_expires_at, NOW())
+  ON CONFLICT (host_id) DO UPDATE SET
+    mp_user_id = EXCLUDED.mp_user_id,
+    mp_access_token = EXCLUDED.mp_access_token,
+    mp_refresh_token = EXCLUDED.mp_refresh_token,
+    mp_public_key = EXCLUDED.mp_public_key,
+    mp_token_expires_at = EXCLUDED.mp_token_expires_at,
+    updated_at = NOW();
+
+  UPDATE profiles SET mp_connected = TRUE WHERE id = p_host_id;
+END;
+$function$;
+revoke all on function public.upsert_mp_credentials(uuid, text, text, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.upsert_mp_credentials(uuid, text, text, text, text, timestamptz) to service_role;
