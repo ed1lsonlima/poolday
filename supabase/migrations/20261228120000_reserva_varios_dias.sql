@@ -133,7 +133,8 @@ declare
   v_property public.properties%rowtype;
   v_end date := coalesce(p_end, p_start);
   v_days integer;
-  v_wait integer := p_start - current_date;
+  v_today date := (now() at time zone 'America/Maceio')::date;
+  v_wait integer := p_start - v_today;
   v_overnight boolean;
   v_booking_id uuid;
   v_expires timestamptz;
@@ -151,6 +152,11 @@ begin
       and x.payment_state = 'awaiting_first_payment' and x.hold_expires_at > now()) >= 2 then
     raise exception 'LIMITE_DATAS_PRESAS';
   end if;
+  -- Quem segura vários dias e não paga não pode repetir sem parar.
+  if v_days > 1 and (select count(*) from public.bookings x where x.client_id = p_client_id and x.end_date > x.date
+      and x.paid_amount = 0 and x.created_at > now() - interval '24 hours') >= 3 then
+    raise exception 'LIMITE_TENTATIVAS';
+  end if;
   if exists (select 1 from public.properties p join public.host_verifications v on v.host_id = p.host_id join public.profiles h on h.id = p.host_id
       where p.id = p_property_id and v.due_at <= now() and not h.verified) then
     raise exception 'VERIFICACAO_PENDENTE';
@@ -167,7 +173,7 @@ begin
     and b.payment_state in ('deposit_paid', 'awaiting_balance') and b.balance_payment_expires_at <= now();
 
   select * into v_property from public.properties where id = p_property_id and is_active and moderation_status = 'approved' for share;
-  if not found or p_start < current_date then raise exception 'ESPACO_INDISPONIVEL'; end if;
+  if not found or p_start < v_today then raise exception 'ESPACO_INDISPONIVEL'; end if;
   if p_guests is not null and (p_guests < 1 or p_guests > v_property.max_capacity) then raise exception 'CAPACIDADE_EXCEDIDA'; end if;
   if v_days > v_property.max_booking_days then raise exception 'LIMITE_DE_DIAS'; end if;
   -- Dormir só existe em reserva de 2 dias ou mais, e quem decide é o anfitrião.
@@ -181,6 +187,11 @@ begin
   if exists (select 1 from public.blocked_dates x where x.property_id = p_property_id and x.date between p_start and v_end)
     or exists (select 1 from public.booking_days x where x.property_id = p_property_id and x.date between p_start and v_end) then
     raise exception 'DATA_INDISPONIVEL';
+  end if;
+  -- A reserva guarda uma forma de recepção só. Se ela muda no meio do período, o cliente reserva separado.
+  if v_days > 1 and (select count(distinct coalesce(o.presence, v_property.host_presence)) from generate_series(0, v_days - 1) n
+      left join public.property_presence_overrides o on o.property_id = p_property_id and o.date = p_start + n) > 1 then
+    raise exception 'RECEPCAO_DIFERENTE';
   end if;
 
   v_listed := round(coalesce(v_property.price_per_day, v_property.price_per_hour)::numeric, 2) * v_days;
@@ -196,7 +207,8 @@ begin
   v_total := v_listed + v_guest_fee;
   if p_expected_total is null or round(p_expected_total, 2) <> v_total then raise exception 'PRECO_ALTERADO'; end if;
 
-  v_expires := now() + case when v_wait >= 8 then interval '24 hours' when v_wait >= 4 then interval '2 hours'
+  -- Reserva de vários dias segura mais a agenda do anfitrião: no máximo 1 hora para pagar.
+  v_expires := now() + case when v_days > 1 and v_wait >= 4 then interval '1 hour' when v_wait >= 8 then interval '24 hours' when v_wait >= 4 then interval '2 hours'
     when v_wait >= 1 then interval '30 minutes' else interval '15 minutes' end;
 
   insert into public.bookings(property_id, host_id, client_id, date, end_date, overnight, guests, status, payment_state, payment_plan, pricing_version,
@@ -231,10 +243,10 @@ $function$;
 create or replace function public.get_unavailable_dates(p_property_id uuid)
 returns table(unavailable_date date)
 language sql stable security definer set search_path to '' as $function$
-  select d.date from public.blocked_dates d where d.property_id = p_property_id and d.date >= current_date
+  select d.date from public.blocked_dates d where d.property_id = p_property_id and d.date >= (now() at time zone 'America/Maceio')::date
   union
   select d.date from public.booking_days d join public.bookings b on b.id = d.booking_id
-  where d.property_id = p_property_id and d.date >= current_date
+  where d.property_id = p_property_id and d.date >= (now() at time zone 'America/Maceio')::date
     and (b.status = 'confirmed' or b.payment_state <> 'awaiting_first_payment' or b.hold_expires_at > now());
 $function$;
 
@@ -245,7 +257,7 @@ language sql stable security definer set search_path to '' as $function$
   from public.properties p
   where p.is_active = true
     and p.moderation_status = 'approved'
-    and p_date >= current_date
+    and p_date >= (now() at time zone 'America/Maceio')::date
     and (coalesce(array_length(p.available_days, 1), 0) = 0 or extract(dow from p_date)::integer = any(p.available_days))
     and not exists (select 1 from public.blocked_dates d where d.property_id = p.id and d.date = p_date)
     and not exists (select 1 from public.booking_days d join public.bookings b on b.id = d.booking_id
@@ -264,26 +276,132 @@ begin
   if p_actor is distinct from b.client_id then raise exception 'FORBIDDEN'; end if;
   if b.status<>'confirmed' or b.paid_amount<=0 then raise exception 'RESERVA_NAO_CONFIRMADA'; end if;
   if not (v_local::date between b.date and b.end_date or (v_local::date=b.end_date+1 and extract(hour from v_local)<12)) then raise exception 'FORA_DO_PRAZO'; end if;
-  v_at := coalesce(b.no_access_reported_at, now());
+  -- Um aviso por dia: em reserva de vários dias, um problema novo em outro dia avisa todo mundo de novo.
+  v_at := case when (b.no_access_reported_at at time zone 'America/Maceio')::date = v_local::date then b.no_access_reported_at else now() end;
   update public.bookings set no_access_reported_at=v_at where id=b.id;
   insert into public.admin_events(event_key,kind,severity,title,detail,entity_id)
-  values('no-access:'||b.id,'payment','urgent','Cliente não conseguiu entrar no espaço',
+  values('no-access:'||b.id||':'||v_local::date,'payment','urgent','Cliente não conseguiu entrar no espaço',
     'Registrado às '||to_char(v_at at time zone 'America/Maceio','DD/MM/YYYY HH24:MI')||'. Fale com as duas partes e veja a conversa da reserva.',b.id)
   on conflict(event_key) do nothing;
-  perform poolday_private.notify_booking('no-access:host:'||b.id,b.host_id,b.id,'booking','O cliente não conseguiu entrar',
+  perform poolday_private.notify_booking('no-access:host:'||b.id||':'||v_local::date,b.host_id,b.id,'booking','O cliente não conseguiu entrar',
     'O cliente avisou que não conseguiu entrar no espaço. Responda agora na conversa da reserva. A equipe PoolDay foi avisada.','/anfitriao');
   return v_at;
 end;
 $function$;
 
--- 9. Avaliação só a partir do último dia -------------------------------------------------
+-- 9. Avaliação só a partir do último dia, e só do espaço que foi reservado ------------------
 alter policy "Criar avaliacao" on public.reviews with check (
   auth.uid() = reviewer_id and exists (
     select 1 from public.bookings b
     where b.id = reviews.booking_id and b.client_id = auth.uid() and b.status in ('confirmed', 'completed')
-      and b.end_date <= (now() at time zone 'America/Maceio')::date));
+      and b.property_id = reviews.property_id and b.end_date <= (now() at time zone 'America/Maceio')::date));
 
--- 10. Painel do dono: a reserva continua em "próximas" até o último dia ----------------------
+-- 10. Pagamento atrasado --------------------------------------------------------------------
+-- Igual à função atual, com três mudanças: usa a trava da agenda do espaço, não confirma se o prazo venceu
+-- e o anfitrião já fechou um dos dias, e avisa o cliente quando o pagamento chega tarde.
+create or replace function public.record_installment_payment(p_payment jsonb)
+returns void language plpgsql set search_path to '' as $function$
+declare b public.bookings%rowtype; previous public.payment_ledger%rowtype;
+  v_status text:=p_payment->>'status'; v_id text:=p_payment->>'payment_id'; v_stage text:=p_payment->>'payment_stage';
+  v_time timestamptz:=(p_payment->>'provider_updated_at')::timestamptz; v_amount numeric:=(p_payment->>'amount')::numeric;
+  v_refund numeric:=(p_payment->>'refunded_amount')::numeric; v_expected numeric; v_paid numeric;
+  v_fee numeric:=(p_payment->>'platform_fee')::numeric; v_expected_fee numeric; v_fee_ok boolean;
+  v_disputed boolean; v_external boolean;
+begin
+  if v_id is null or v_id!~'^[0-9]{1,30}$' or v_stage is null or v_stage not in ('deposit','balance','full') or v_time is null
+    or p_payment->>'payment_created_at' is null or v_amount is null or v_amount<=0 or v_refund is null or v_refund<0 or v_refund>v_amount then raise exception 'Pagamento inválido'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('payment:'||v_id,0));
+  select * into previous from public.payment_ledger where payment_id=v_id;
+  if found and (previous.booking_id<>(p_payment->>'booking_id')::uuid or previous.amount<>v_amount or previous.payment_stage<>v_stage) then raise exception 'Identidade do pagamento divergente'; end if;
+  -- Aviso repetido não faz nada, a não ser que o anterior tenha ficado sem a taxa e ela só tenha aparecido agora.
+  if found and (previous.provider_updated_at>v_time
+    or (previous.provider_updated_at=v_time and not (previous.taxa_conferida is false and previous.platform_fee is distinct from v_fee))) then return; end if;
+
+  select * into b from public.bookings where id=(p_payment->>'booking_id')::uuid;
+  if not found then raise exception 'Reserva não encontrada'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(b.property_id::text||':agenda',0));
+  select * into b from public.bookings where id=b.id for update;
+  v_expected:=case when v_stage='balance' then b.balance_amount else b.first_payment_amount end;
+  if round(v_amount,2)<>round(v_expected,2) then raise exception 'Valor do pagamento divergente'; end if;
+
+  -- Mesma conta de prepare_booking_installment_v2, que define a taxa cobrada no Mercado Pago.
+  v_expected_fee:=case
+    when b.pricing_version is distinct from 2 then round(v_expected*b.fee_rate,2)
+    when v_stage='balance' then b.platform_fee-round(b.platform_fee*b.first_payment_amount/b.total_amount,2)
+    when v_stage='deposit' then round(b.platform_fee*b.first_payment_amount/b.total_amount,2)
+    else b.platform_fee end;
+  v_fee_ok:=case
+    when v_status='approved' and v_refund=0 then coalesce(v_fee>=v_expected_fee,false)
+    when v_status='approved' then coalesce(previous.taxa_conferida,false)
+    else previous.taxa_conferida end;
+
+  insert into public.payment_ledger(payment_id,booking_id,host_id,status,amount,refunded_amount,platform_fee,provider_fee,host_net,payment_created_at,provider_updated_at,payment_stage,preference_id,taxa_conferida)
+  values(v_id,b.id,b.host_id,v_status,v_amount,v_refund,v_fee,(p_payment->>'provider_fee')::numeric,(p_payment->>'host_net')::numeric,
+    (p_payment->>'payment_created_at')::timestamptz,v_time,v_stage,p_payment->>'preference_id',v_fee_ok)
+  on conflict(payment_id) do update set status=excluded.status,refunded_amount=excluded.refunded_amount,platform_fee=excluded.platform_fee,
+    provider_fee=excluded.provider_fee,host_net=excluded.host_net,provider_updated_at=excluded.provider_updated_at,
+    taxa_conferida=excluded.taxa_conferida,updated_at=now();
+
+  -- Só conta como pago o que veio com a taxa: é esse valor que libera endereço e conversa.
+  select coalesce(sum(amount-refunded_amount) filter(where status='approved' and taxa_conferida),0) into v_paid from public.payment_ledger where booking_id=b.id;
+  update public.bookings set paid_amount=least(total_amount,v_paid) where id=b.id;
+
+  -- Pago depois do prazo, e o anfitrião já fechou um dos dias: não confirma. Segue o caminho de pagamento atrasado.
+  if v_status='approved' and v_refund=0 and b.status='pending' and b.payment_state='awaiting_first_payment' and b.hold_expires_at<=now()
+    and exists (select 1 from public.blocked_dates x where x.property_id=b.property_id and x.date between b.date and b.end_date) then
+    update public.bookings set status='cancelled',payment_state='payment_expired',cancelled_by='system',cancelled_at=now() where id=b.id;
+    b.status:='cancelled';
+  end if;
+
+  if v_status='approved' and v_refund=0 and not v_fee_ok then
+    insert into public.admin_events(event_key,kind,severity,title,detail,entity_id)
+    values('fee-missing:'||v_id,'payment_conflict','urgent','Pagamento sem a taxa do PoolDay',
+      'O Mercado Pago aprovou o pagamento '||v_id||', mas a taxa recebida foi R$ '||to_char(coalesce(v_fee,0),'FM999999990D00')||' e o esperado era R$ '||to_char(coalesce(v_expected_fee,0),'FM999999990D00')
+      ||'. Este pagamento não confirmou a reserva. Confira no Mercado Pago e fale com o cliente e o anfitrião.',b.id) on conflict(event_key) do nothing;
+    if b.status='pending' then
+      perform poolday_private.notify_booking('fee-missing:client:'||v_id,b.client_id,b.id,'payment','Pagamento em conferência',
+        'Seu pagamento foi aprovado e está em conferência. Não pague de novo. Se precisar, fale com o suporte do PoolDay.','/reservas');
+    end if;
+  elsif v_status='approved' and v_refund=0 and b.status='pending' then
+    if v_stage='deposit' and b.payment_state='awaiting_first_payment' then
+      update public.bookings set payment_state='deposit_paid',deposit_payment_id=v_id,payment_id=coalesce(payment_id,v_id),paid_amount=least(total_amount,v_paid) where id=b.id;
+      perform poolday_private.notify_booking('deposit:client:'||v_id,b.client_id,b.id,'payment','Entrada confirmada',
+        'Recebemos 50% da reserva. O restante deverá ser pago até o prazo mostrado em Minhas Reservas.','/reservas');
+      perform poolday_private.notify_booking('deposit:host:'||v_id,b.host_id,b.id,'payment','Entrada da reserva confirmada',
+        'A data continua bloqueada. O cliente ainda precisa pagar o saldo restante.','/anfitriao');
+    elsif (v_stage='balance' and b.payment_state in ('deposit_paid','awaiting_balance')) or (v_stage='full' and b.payment_state='awaiting_first_payment') then
+      update public.bookings set status='confirmed',payment_state='fully_paid',paid_amount=least(total_amount,v_paid),
+        payment_id=coalesce(payment_id,v_id),balance_payment_id=case when v_stage='balance' then v_id else balance_payment_id end where id=b.id;
+      perform poolday_private.notify_booking('paid:client:'||v_id,b.client_id,b.id,'payment','Reserva confirmada',
+        'O pagamento total foi confirmado. O endereço e as instruções do espaço já estão disponíveis.','/reservas');
+      perform poolday_private.notify_booking('paid:host:'||v_id,b.host_id,b.id,'payment','Reserva totalmente paga',
+        'O pagamento foi confirmado e a diária está garantida.','/anfitriao');
+    end if;
+  elsif v_status='approved' and v_refund=0 and b.status<>'pending' then
+    insert into public.admin_events(event_key,kind,severity,title,detail,entity_id)
+    values('late-payment:'||v_id,'payment_conflict','urgent','Pagamento aprovado após encerramento da reserva',
+      'Conferir pagamento e realizar eventual reembolso no Mercado Pago.',b.id) on conflict(event_key) do nothing;
+    if b.status='cancelled' then
+      perform poolday_private.notify_booking('late-payment:client:'||v_id,b.client_id,b.id,'payment','Pagamento em conferência',
+        'Seu pagamento foi aprovado depois do prazo, e a reserva não foi confirmada. Não pague de novo. A equipe do PoolDay foi avisada. Se precisar, fale com o suporte.','/reservas');
+    end if;
+  end if;
+
+  if v_status in ('rejected','refunded','charged_back','in_mediation') or v_refund>0 then
+    v_disputed := v_status in ('charged_back','in_mediation');
+    -- Toda devolução feita pelo PoolDay passa antes por refund_pending ou cancelled.
+    v_external := not v_disputed and (v_status='refunded' or v_refund>0) and b.payment_state<>'refund_pending' and b.status<>'cancelled';
+    insert into public.admin_events(event_key,kind,severity,title,detail,entity_id)
+    values('payment:'||v_id||':'||v_status||':'||v_refund,'payment',case when v_disputed or v_external then 'urgent' else 'review' end,
+      case when v_disputed then 'Cliente contestou o pagamento' when v_external then 'Devolução feita fora do PoolDay' else 'Pagamento precisa de atenção' end,
+      case when v_external then 'O valor foi devolvido direto no Mercado Pago, e a reserva continua ativa. Pode ser negociação por fora.' else v_status end,b.id) on conflict(event_key) do nothing;
+  end if;
+end;
+$function$;
+revoke all on function public.record_installment_payment(jsonb) from public, anon, authenticated;
+grant execute on function public.record_installment_payment(jsonb) to service_role;
+
+-- 11. Painel do dono: a reserva continua em "próximas" até o último dia ----------------------
 create or replace function public.painel_dono(p_dias integer default 7)
  returns jsonb
  language plpgsql

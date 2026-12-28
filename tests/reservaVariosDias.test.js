@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { bookingLabelBR, bookingOptions, bookingStayText, holdsDates, longestWeekRun, nextPeriod, periodDates, periodDays, periodError, periodLabel, stayText } from '../src/lib/bookingPeriod.js'
-import { canReportNoAccess } from '../src/lib/bookingPolicy.js'
+import { canReportNoAccess, reportedNoAccessToday } from '../src/lib/bookingPolicy.js'
 import { guestTotal } from '../src/lib/hostPricing.js'
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -83,4 +83,11 @@ test('banco confere dias, permissões e preço, e o servidor só repassa', () =>
   for (const name of ['create_booking_hold_v3', 'quote_booking_v3']) assert.match(sql, new RegExp(`revoke all on function public\\.${name}\\([^)]*\\) from public, anon, authenticated`))
   assert.match(read('api/create-booking.js'), /create_booking_hold_v3/)
   assert.match(read('api/booking-quote.js'), /quote_booking_v3/)
+})
+
+test('aviso de acesso vale por dia', () => {
+  const now = new Date('2027-01-11T09:00:00-03:00')
+  assert.equal(reportedNoAccessToday({ no_access_reported_at: '2027-01-11T08:00:00-03:00' }, now), true)
+  assert.equal(reportedNoAccessToday({ no_access_reported_at: '2027-01-10T22:00:00-03:00' }, now), false)
+  assert.equal(reportedNoAccessToday({}, now), false)
 })

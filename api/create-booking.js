@@ -47,6 +47,8 @@ export default async function handler(req, res) {
     if (error) {
       const message = error.message || '';
       if (message.includes('DATA_INDISPONIVEL')) return res.status(409).json({ error: 'data_indisponivel', message: endDate > date ? 'Um desses dias não está mais livre. Escolha outras datas.' : 'Essa data acabou de ser reservada. Escolha outra.' });
+      if (message.includes('LIMITE_TENTATIVAS')) return res.status(429).json({ error: 'limite_tentativas', message: 'Você já segurou vários dias 3 vezes hoje sem pagar. Tente de novo amanhã ou fale com o suporte.' });
+      if (message.includes('RECEPCAO_DIFERENTE')) return res.status(409).json({ error: 'recepcao_diferente', message: 'A forma de receber o cliente muda nesses dias. Reserve os dias separadamente.' });
       if (['LIMITE_DE_DIAS', 'CONDICOES_ALTERADAS', 'PERIODO_INVALIDO'].some(code => message.includes(code))) return res.status(409).json({ error: 'condicoes_alteradas', message: 'As condições deste espaço mudaram. Atualize a página e escolha as datas de novo.' });
       if (message.includes('PRECO_ALTERADO')) return res.status(409).json({ error: 'preco_alterado', message: 'O preço mudou. Confira o novo total antes de reservar.' });
       if (message.includes('LIMITE_DATAS_PRESAS')) return res.status(429).json({ error: 'limite_datas_presas', message: 'Você já tem 2 reservas aguardando pagamento. Conclua ou cancele uma delas em Minhas Reservas.' });

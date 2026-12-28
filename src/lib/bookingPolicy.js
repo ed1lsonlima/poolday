@@ -21,6 +21,11 @@ export function calendarDaysUntil(date, now = new Date()) {
 }
 
 // "Não consegui entrar": reserva confirmada, em qualquer dia dela ou até 12h do dia seguinte ao último.
+// O aviso vale por dia: em reserva de vários dias, o cliente pode avisar de novo em outro dia.
+export function reportedNoAccessToday(booking, now = new Date()) {
+  return Boolean(booking?.no_access_reported_at) && localDateKey(new Date(booking.no_access_reported_at)) === localDateKey(now)
+}
+
 export function canReportNoAccess(booking, now = new Date()) {
   if (booking?.status !== 'confirmed' || !(Number(booking.paid_amount) > 0)) return false
   const last = calendarDaysUntil(booking.end_date || booking.date, now)

@@ -7,7 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { formatDateBR } from '../lib/formatDate'
 import { bookingLabelBR, bookingStayText, lastDay } from '../lib/bookingPeriod'
 import PropertyCard from '../components/common/PropertyCard'
-import { canReportNoAccess, localDateKey } from '../lib/bookingPolicy'
+import { canReportNoAccess, localDateKey, reportedNoAccessToday } from '../lib/bookingPolicy'
 
 const POOLDAY_WHATSAPP = '5582996987838'
 
@@ -460,7 +460,7 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                   Cancelar reserva
                 </button>
               )}
-              {detail.no_access_reported_at
+              {reportedNoAccessToday(detail) || (detail.no_access_reported_at && !canReportNoAccess(detail))
                 ? <p role="status" className="mt-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">Você avisou que não conseguiu entrar. A equipe PoolDay foi avisada e vai entrar em contato.</p>
                 : canReportNoAccess(detail) && <button onClick={() => reportNoAccess(detail)} disabled={reportingNoAccess} className="w-full mt-3 text-sm font-semibold text-gray-800 border border-gray-300 rounded-xl py-2.5 hover:bg-gray-50 transition-colors disabled:opacity-50">{reportingNoAccess ? 'Registrando...' : 'Não consegui entrar'}</button>}
             </div>
