@@ -4,16 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Info, Lock, Save,
 import toast from 'react-hot-toast'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
-const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
-
-function toKey(date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
+import { MONTHS, WEEKDAYS, monthCells, toKey } from '../lib/calendar'
 
 export default function AvailabilityCalendar() {
   const { id } = useParams()
@@ -61,15 +52,7 @@ export default function AvailabilityCalendar() {
   const firstVisibleMonth = useMemo(() => new Date(today.getFullYear(), today.getMonth(), 1), [today])
   const availableWeekdays = useMemo(() => new Set((property?.available_days || []).map(Number)), [property?.available_days])
 
-  const days = useMemo(() => {
-    const year = cursor.getFullYear()
-    const month = cursor.getMonth()
-    const cells = Array(new Date(year, month, 1).getDay()).fill(null)
-    const daysInMonth = new Date(year, month + 1, 0).getDate()
-    for (let day = 1; day <= daysInMonth; day++) cells.push(new Date(year, month, day))
-    while (cells.length % 7) cells.push(null)
-    return cells
-  }, [cursor])
+  const days = useMemo(() => monthCells(cursor), [cursor])
 
   const hasChanges = useMemo(() => {
     if (blockedDates.size !== pendingBlocked.size) return true

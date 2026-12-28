@@ -11,6 +11,9 @@ import { EXEMPLOS_DESCRICAO, EXEMPLOS_REGRAS } from '../lib/exemplosAnuncio'
 import HostPriceField from '../components/common/HostPriceField'
 import { newPhotoPath, photoFileError, PHOTO_ACCEPT } from '../lib/propertyPhoto'
 import GreenCheck from '../components/common/GreenCheck'
+import OccupiedDatesField from '../components/host/OccupiedDatesField'
+import { validOccupiedDates } from '../lib/calendar'
+import { createProperty, saveOccupiedDates } from '../lib/submitProperty'
 import PropertyVideoField from '../components/common/PropertyVideoField'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -50,11 +53,16 @@ export default function OnboardingWizard() {
   const [videoBusy, setVideoBusy] = useState(false)
   const [amenities, setAmenities] = useState([])
   const [availableDays, setAvailableDays] = useState([0, 1, 2, 3, 4, 5, 6])
+  const [occupiedDates, setOccupiedDates] = useState([])
+  const [noOccupied, setNoOccupied] = useState(false)
+  const [propertyId, setPropertyId] = useState(() => crypto.randomUUID())
+  const [created, setCreated] = useState(false)
   const [newAmenity, setNewAmenity] = useState('')
   const [form, setForm] = useState(DEFAULT_FORM)
   const [draftStatus, setDraftStatus] = useState('')
   const [visitConsent, setVisitConsent] = useState(false)
   const draftKey = user?.id || null
+  const occupied = { none: noOccupied, dates: validOccupiedDates(occupiedDates, availableDays) }
   const publicTitle = buildPublicPropertyTitle({ ...form, amenities })
 
   useEffect(() => {
@@ -68,28 +76,36 @@ export default function OnboardingWizard() {
         setVideoUrl(typeof saved.videoUrl === 'string' ? saved.videoUrl : null)
         setAmenities(Array.isArray(saved.amenities) ? saved.amenities : [])
         setAvailableDays(Array.isArray(saved.availableDays) ? saved.availableDays : [0, 1, 2, 3, 4, 5, 6])
+        setOccupiedDates(Array.isArray(saved.occupiedDates) ? saved.occupiedDates : [])
+        setNoOccupied(saved.noOccupied === true)
+        if (typeof saved.propertyId === 'string') setPropertyId(saved.propertyId)
+        setCreated(saved.created === true)
         setStep(Math.min(Number(saved.step) || 0, STEPS.length - 1))
         setDraftStatus('Rascunho recuperado neste aparelho')
       }
     } catch { setDraftStatus('Não foi possível recuperar o rascunho') }
   }, [draftKey])
 
+  function saveDraft(isCreated = created) {
+    return savePropertyDraft(localStorage, draftKey, { form, images, videoUrl, amenities, availableDays, occupiedDates, noOccupied, propertyId, created: isCreated, step })
+  }
+
   useEffect(() => {
     if (!draftKey || !restored.current) return
-    if (!step && !form.city && !form.neighborhood && !form.address && !form.price_per_day && !form.max_capacity && !images.length && !videoUrl && !amenities.length) return
+    if (!step && !form.city && !form.neighborhood && !form.address && !form.price_per_day && !form.max_capacity && !images.length && !videoUrl && !amenities.length && !occupiedDates.length && !noOccupied) return
     const timer = setTimeout(() => {
-      setDraftStatus(savePropertyDraft(localStorage, draftKey, { form, images, videoUrl, amenities, availableDays, step })
+      setDraftStatus(saveDraft()
         ? 'Rascunho salvo neste aparelho' : 'Não foi possível salvar o rascunho')
     }, 350)
     return () => clearTimeout(timer)
-  }, [availableDays, amenities, draftKey, form, images, videoUrl, step])
+  }, [availableDays, amenities, created, draftKey, form, images, noOccupied, occupiedDates, propertyId, videoUrl, step])
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [step])
 
   function update(field, value) { setForm(previous => ({ ...previous, [field]: value })) }
 
   function validateStep() {
-    const error = propertyStepError(step, { form, images, amenities, availableDays })
+    const error = propertyStepError(step, { form, images, amenities, availableDays, occupied })
     if (error) { toast.error(error); return false }
     return true
   }
@@ -136,11 +152,27 @@ export default function OnboardingWizard() {
     setAvailableDays(previous => previous.includes(day) ? previous.filter(value => value !== day) : [...previous, day])
   }
 
+  function finish() {
+    if (draftKey) clearPropertyDraft(localStorage, draftKey)
+    toast.success('Espaço enviado para análise!')
+    navigate('/anfitriao')
+  }
+
+  // O espaço já foi enviado e só faltou gravar os dias ocupados.
+  async function finishDates() {
+    if (!occupied.none && !occupied.dates.length) { toast.error('Toque nos dias que já estão ocupados ou marque “Não tenho nenhum”.'); return }
+    setLoading(true)
+    try { await saveOccupiedDates(supabase, propertyId, occupied.dates); finish() }
+    catch { toast.error('Os dias ocupados ainda não foram salvos. Confira a internet e tente de novo.') }
+    finally { setLoading(false) }
+  }
+
   async function handlePublish() {
-    const invalid = propertyFormError({ form, images, amenities, availableDays })
+    const invalid = propertyFormError({ form, images, amenities, availableDays, occupied })
     if (invalid) { setStep(invalid.step); toast.error(invalid.message); return }
     if (!visitConsent) { toast.error('Para publicar, aceite a possível visita do PoolDay.'); return }
     setLoading(true)
+    let sent = false
     try {
       const { municipality_code: _municipalityCode, ...propertyForm } = form
       const payload = {
@@ -150,15 +182,27 @@ export default function OnboardingWizard() {
         hora_inicio: Number(form.hora_inicio), hora_fim: Number(form.hora_fim), map_url: form.map_url.trim() || null,
         visit_consent_at: new Date().toISOString(),
       }
-      const { error } = await supabase.from('properties').insert(payload)
-      if (error) throw error
-      if (draftKey) clearPropertyDraft(localStorage, draftKey)
-      toast.success('Espaço enviado para análise!')
-      navigate('/anfitriao')
+      saveDraft()
+      const existed = await createProperty(supabase, propertyId, payload)
+      sent = true
+      saveDraft(true)
+      if (existed || occupied.dates.length) await saveOccupiedDates(supabase, propertyId, occupied.dates)
+      finish()
     } catch (error) {
+      if (sent) { setCreated(true); window.scrollTo({ top: 0, behavior: 'auto' }); return }
       toast.error(error?.message?.includes('CONTATO_EXTERNO') ? 'Encontramos contato ou link em uma informação pública.' : 'Não foi possível enviar para análise. Tente novamente.')
     } finally { setLoading(false) }
   }
+
+  if (created) return (
+    <div className="min-h-screen bg-gray-50"><div className="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+      <h1 className="text-2xl font-extrabold text-gray-900">Falta só salvar os dias ocupados</h1>
+      <p role="alert" className="mt-3 mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><b>Seu espaço já foi enviado para análise.</b> Não precisa cadastrar de novo. Mas os dias ocupados não foram salvos. Confira abaixo e toque em salvar.</p>
+      <div className="card p-4 sm:p-7"><OccupiedDatesField dates={occupiedDates} onDates={setOccupiedDates} none={noOccupied} onNone={setNoOccupied} availableDays={availableDays}/></div>
+      <button type="button" onClick={finishDates} disabled={loading} className="btn-primary w-full py-3 mt-5">{loading ? 'Salvando...' : 'Salvar dias ocupados'}</button>
+      <button type="button" disabled={loading} onClick={() => { if (draftKey) clearPropertyDraft(localStorage, draftKey); navigate('/anfitriao') }} className="w-full py-3 mt-2 text-sm font-semibold text-gray-500">Marcar depois, no meu painel</button>
+    </div></div>
+  )
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -176,8 +220,9 @@ export default function OnboardingWizard() {
 
         {step === 0 ? <SpaceStep form={form} update={update} setForm={setForm} title={publicTitle}/> : null}
         {step === 1 ? <ScheduleStep form={form} update={update} availableDays={availableDays} toggleDay={toggleDay}/> : null}
+        {step === 1 ? <div className="card p-4 sm:p-7 mt-4"><OccupiedDatesField dates={occupiedDates} onDates={setOccupiedDates} none={noOccupied} onNone={setNoOccupied} availableDays={availableDays}/></div> : null}
         {step === 2 ? <MediaStep userId={user?.id} videoUrl={videoUrl} setVideoUrl={setVideoUrl} setVideoBusy={setVideoBusy} images={images} setImages={setImages} uploading={uploading} uploadImage={uploadImage} chooseCover={chooseCover} amenities={amenities} toggleAmenity={toggleAmenity} newAmenity={newAmenity} setNewAmenity={setNewAmenity} addCustomAmenity={addCustomAmenity}/> : null}
-        {step === 3 ? <ReviewStep form={form} update={update} title={publicTitle} images={images} videoUrl={videoUrl} amenities={amenities}/> : null}
+        {step === 3 ? <ReviewStep form={form} update={update} title={publicTitle} images={images} videoUrl={videoUrl} amenities={amenities} occupiedCount={occupied.dates.length}/> : null}
         {step === 3 ? <div className="mt-4"><VisitConsentField checked={visitConsent} onChange={setVisitConsent}/></div> : null}
 
         <div className="flex justify-between gap-3 mt-6">
@@ -219,11 +264,11 @@ function MediaStep({ userId, videoUrl, setVideoUrl, setVideoBusy, images, setIma
   </div>
 }
 
-function ReviewStep({ form, update, title, images, videoUrl, amenities }) {
+function ReviewStep({ form, update, title, images, videoUrl, amenities, occupiedCount }) {
   return <div className="space-y-4">
     <div className="card p-5 sm:p-7 space-y-5"><div><label className="text-sm font-semibold text-gray-700 mb-1.5 block">Descrição pública <span className="font-normal text-gray-400">(opcional)</span></label><textarea className="input-field resize-y min-h-32" placeholder="Conte como é o espaço e o que torna a experiência especial." value={form.description} onChange={event => update('description', event.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_DESCRICAO} value={form.description} onChange={value => update('description', value)}/><p className="text-xs text-gray-500 mt-1">Pode ser uma frase simples. Não inclua telefone ou redes sociais.</p></div><div><label className="text-sm font-semibold text-gray-700 mb-1.5 block">Regras <span className="font-normal text-gray-400">(opcional)</span></label><textarea className="input-field resize-y min-h-24" placeholder="Escreva suas regras ou escolha abaixo." value={form.rules} onChange={event => update('rules', event.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_REGRAS} value={form.rules} onChange={value => update('rules', value)}/></div></div>
     <div className="card p-5 sm:p-7"><ArrivalFields form={form} update={update}/></div>
-    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">Confira seu anúncio</h2><div className="rounded-xl bg-primary-50 p-4 mb-4"><p className="text-xs font-bold uppercase text-primary-600">Título público</p><p className="font-bold text-gray-900 mt-1">{title}</p></div><dl className="grid sm:grid-cols-2 gap-3 text-sm"><Summary label="Local aproximado" value={[form.neighborhood, form.city, form.state].filter(Boolean).join(', ')}/><Summary label="Diária" value={`R$ ${money(form.price_per_day)}`}/><Summary label="Horário" value={`${String(form.hora_inicio).padStart(2, '0')}h às ${String(form.hora_fim).padStart(2, '0')}h`}/><Summary label="Conteúdo" value={`${images.length} ${images.length === 1 ? 'foto' : 'fotos'}${videoUrl ? ' · 1 vídeo' : ''} · ${amenities.length} ${amenities.length === 1 ? 'comodidade' : 'comodidades'}`}/></dl><div className="flex items-start gap-2 text-xs text-gray-500 border-t mt-4 pt-4"><ShieldCheck size={17} className="text-primary-500 shrink-0"/><p>O anúncio será revisado. Foto ou texto com contato, marca, QR Code ou instrução para reservar por fora será recusado.</p></div></div>
+    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">Confira seu anúncio</h2><div className="rounded-xl bg-primary-50 p-4 mb-4"><p className="text-xs font-bold uppercase text-primary-600">Título público</p><p className="font-bold text-gray-900 mt-1">{title}</p></div><dl className="grid sm:grid-cols-2 gap-3 text-sm"><Summary label="Local aproximado" value={[form.neighborhood, form.city, form.state].filter(Boolean).join(', ')}/><Summary label="Diária" value={`R$ ${money(form.price_per_day)}`}/><Summary label="Horário" value={`${String(form.hora_inicio).padStart(2, '0')}h às ${String(form.hora_fim).padStart(2, '0')}h`}/><Summary label="Conteúdo" value={`${images.length} ${images.length === 1 ? 'foto' : 'fotos'}${videoUrl ? ' · 1 vídeo' : ''} · ${amenities.length} ${amenities.length === 1 ? 'comodidade' : 'comodidades'}`}/><Summary label="Dias ocupados" value={occupiedCount ? `${occupiedCount} ${occupiedCount === 1 ? 'dia marcado' : 'dias marcados'}` : 'Nenhum'}/></dl><div className="flex items-start gap-2 text-xs text-gray-500 border-t mt-4 pt-4"><ShieldCheck size={17} className="text-primary-500 shrink-0"/><p>O anúncio será revisado. Foto ou texto com contato, marca, QR Code ou instrução para reservar por fora será recusado.</p></div></div>
   </div>
 }
 

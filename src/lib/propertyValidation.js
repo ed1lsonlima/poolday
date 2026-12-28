@@ -1,6 +1,6 @@
 import { containsExternalContact, isTrustedMapLink } from './propertySafety.js'
 
-export function propertyStepError(step, { form, images, amenities, availableDays }) {
+export function propertyStepError(step, { form, images, amenities, availableDays, occupied }) {
   if (step === 0 && (!form.city?.trim() || !form.state)) return 'Selecione a cidade e o estado.'
   if (step === 1) {
     if (!Number.isFinite(Number(form.price_per_day)) || Number(form.price_per_day) < 30) return 'A diária mínima é R$ 30.'
@@ -9,6 +9,8 @@ export function propertyStepError(step, { form, images, amenities, availableDays
     const start = Number(form.hora_inicio), end = Number(form.hora_fim)
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > 23 || start >= end) return 'O horário final precisa ser depois do inicial.'
     if (end - start < 7) return 'A diária precisa ter pelo menos 7 horas de funcionamento.'
+    // Só o cadastro novo faz essa pergunta; na edição, as datas ficam no calendário do painel.
+    if (occupied && !occupied.none && !occupied.dates.length) return 'Toque nos dias que já estão ocupados ou marque “Não tenho nenhum”.'
   }
   if (step === 2 && !images.length) return 'Adicione pelo menos uma foto.'
   if (step === 3) {
