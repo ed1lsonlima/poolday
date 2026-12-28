@@ -19,15 +19,15 @@ export function normalizeBookingDate(value) {
 
 // Seletor de data PT-BR que mostra visualmente os dias indisponiveis
 // (bloqueados, ja reservados, dias que o anfitriao nao atende, e datas passadas).
-export default function BookingCalendar({ value, onChange, availableWeekdays, unavailableDates, legenda = true, semMoldura = false }) {
+export default function BookingCalendar({ value, rangeEnd = '', onChange, availableWeekdays, unavailableDates, legenda = true, semMoldura = false }) {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const selectedValue = normalizeBookingDate(value)
   const initial = (selectedValue && parseLocalDate(selectedValue)) || today
   const [view, setView] = useState({ y: initial.getFullYear(), m: initial.getMonth() })
 
   useEffect(() => {
-    const selected = parseLocalDate(selectedValue) || new Date()
-    setView({ y: selected.getFullYear(), m: selected.getMonth() })
+    const selected = parseLocalDate(selectedValue)
+    if (selected) setView({ y: selected.getFullYear(), m: selected.getMonth() })
   }, [selectedValue])
 
   const startWeekday = new Date(view.y, view.m, 1).getDay()
@@ -65,16 +65,19 @@ export default function BookingCalendar({ value, onChange, availableWeekdays, un
           const notServed = !servesAllDays && !availableWeekdays.includes(dateObj.getDay())
           const isBlocked = !!unavailableDates?.has(iso)
           const disabled = isPast || notServed || isBlocked
-          const isSelected = selectedValue === iso
+          const isSelected = selectedValue === iso || (rangeEnd && rangeEnd === iso)
+          const inRange = rangeEnd && selectedValue && iso > selectedValue && iso < rangeEnd
           const isToday = dateObj.getTime() === today.getTime()
           const fimDeSemana = dateObj.getDay() === 0 || dateObj.getDay() === 6
           const cls = isSelected
             ? 'bg-gradient-to-br from-primary-500 to-primary-600 text-white shadow-lg shadow-primary-500/30 scale-105'
+            : inRange
+              ? 'bg-primary-100 text-primary-800'
             : disabled
               ? `text-gray-300 cursor-not-allowed ${isPast ? '' : 'line-through'}`
               : `hover:bg-primary-50 hover:text-primary-700 ${fimDeSemana ? 'text-primary-600' : 'text-gray-800'} ${isToday ? 'ring-2 ring-inset ring-primary-200' : ''}`
           return (
-            <button key={i} type="button" disabled={disabled} aria-pressed={isSelected} aria-label={`${dateObj.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${disabled ? ', indisponível' : ''}`} onClick={() => onChange(iso)}
+            <button key={i} type="button" disabled={disabled} aria-pressed={Boolean(isSelected || inRange)} aria-label={`${dateObj.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${disabled ? ', indisponível' : ''}`} onClick={() => onChange(iso)}
               title={isBlocked ? 'Data indisponível' : notServed ? 'O anfitrião não atende neste dia' : ''}
               className={`relative aspect-square min-h-9 rounded-full text-sm font-semibold flex items-center justify-center transition-all duration-150 focus-visible:outline-primary-500 active:scale-95 ${cls}`}>
               {d}

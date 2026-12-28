@@ -1,7 +1,7 @@
 // Taxa do PoolDay (dez/2026): 15% no total, divididos entre os dois lados.
 // - Cliente: 8% somados à diária anunciada, em toda reserva.
 // - Anfitrião: 7% descontados da diária, a partir da 4ª reserva (as 3 primeiras têm 0%).
-// Quem cobra de verdade é o banco (create_booking_hold_v2 e quote_booking_v2). Mude os dois juntos.
+// Quem cobra de verdade é o banco (create_booking_hold_v3 e quote_booking_v3). Mude os dois juntos.
 export const HOST_FEE_RATE = 0.07
 export const GUEST_FEE_RATE = 0.08
 

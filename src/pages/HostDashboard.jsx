@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabase'
 import { Plus, LayoutDashboard, CreditCard, Calendar, Eye, Edit, Trash2, CheckCircle, XCircle, Clock, Link2, ShieldCheck, MessageCircle, RefreshCw } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { formatDateBR } from '../lib/formatDate'
+import { bookingLabelBR, lastDay } from '../lib/bookingPeriod'
 import { clearPropertyDraft, loadPropertyDraft } from '../lib/propertyDraft'
 import HostVerificationCard from '../components/host/HostVerificationCard'
 import PropertyReviewNotice from '../components/host/PropertyReviewNotice'
@@ -345,7 +345,8 @@ export default function HostDashboard() {
                       <div key={b.id} className="flex items-center gap-4 p-3 rounded-xl border border-gray-100">
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-gray-800 truncate">{b.properties?.name}</p>
-                          <p className="text-sm text-gray-500">{b.client?.name} • {formatDateBR(b.date)}</p>
+                          <p className="text-sm text-gray-500">{b.client?.name} • {bookingLabelBR(b)}</p>
+                          {lastDay(b) > b.date && <p className="text-xs text-gray-500">{b.overnight ? 'O grupo dorme no espaço' : 'O grupo sai à noite e volta no dia seguinte'}</p>}
                           <p className="text-sm font-medium text-gray-700">Você recebe R$ {Number(b.host_amount ?? b.total_amount).toLocaleString('pt-BR', {minimumFractionDigits:2})} <span className="text-xs font-normal text-gray-500">antes da tarifa do Mercado Pago</span></p>
                           {Number(b.paid_amount || 0) > 0 && <p className="text-xs text-gray-500">Cliente pagou: R$ {Number(b.paid_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}{Number(b.paid_amount) < Number(b.total_amount) ? ` · falta R$ ${(Number(b.total_amount) - Number(b.paid_amount)).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : ''}</p>}
                           {b.promotion_applied && b.status !== 'cancelled' && <span className="inline-flex mt-1 text-[11px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Taxa zero · você recebe 100%</span>}

@@ -5,14 +5,15 @@ import { ArrowRight, CalendarDays, CheckCircle, CreditCard, Edit2, Heart, HelpCi
 import toast from 'react-hot-toast'
 import { Link, useSearchParams } from 'react-router-dom'
 import { formatDateBR } from '../lib/formatDate'
+import { bookingLabelBR, bookingStayText, lastDay } from '../lib/bookingPeriod'
 import PropertyCard from '../components/common/PropertyCard'
-import { canReportNoAccess } from '../lib/bookingPolicy'
+import { canReportNoAccess, localDateKey } from '../lib/bookingPolicy'
 
 const POOLDAY_WHATSAPP = '5582996987838'
 
 // Abre a conversa oficial do PoolDay com os dados da reserva preenchidos.
-function waLink(propName, date, bookingId) {
-  const msg = `Olá, equipe PoolDay! Fiz uma reserva${propName ? ` para "${propName}"` : ''}${date ? ` no dia ${formatDateBR(date)}` : ''}${bookingId ? ` (reserva ${bookingId})` : ''}. Gostaria de combinar os detalhes.`
+function waLink(propName, period, bookingId) {
+  const msg = `Olá, equipe PoolDay! Fiz uma reserva${propName ? ` para "${propName}"` : ''}${period ? `, data: ${period}` : ''}${bookingId ? ` (reserva ${bookingId})` : ''}. Gostaria de combinar os detalhes.`
   return `https://wa.me/${POOLDAY_WHATSAPP}?text=${encodeURIComponent(msg)}`
 }
 
@@ -200,8 +201,8 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
   const bookingLabel = booking => booking.payment_state === 'refund_pending' ? 'Reembolso em análise'
     : booking.payment_state === 'deposit_paid' || booking.payment_state === 'awaiting_balance' ? 'Entrada paga'
       : booking.payment_state === 'fully_paid' ? 'Totalmente paga' : statusLabels[booking.status] || 'Pendente'
-  const today = new Date().toISOString().split('T')[0]
-  const canReview = b => ['confirmed', 'completed'].includes(b.status) && b.date <= today && !myReviews.includes(b.id)
+  const today = localDateKey()
+  const canReview = b => ['confirmed', 'completed'].includes(b.status) && lastDay(b) <= today && !myReviews.includes(b.id)
 
   const tabs = [
     { id: 'perfil', label: 'Perfil', icon: <User size={16}/> },
@@ -210,7 +211,7 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
   ]
   const profileFields = [form.name, form.phone, form.city, form.state]
   const profileCompletion = Math.round((profileFields.filter(Boolean).length / profileFields.length) * 100)
-  const upcomingBookings = bookings.filter(booking => booking.date >= today && ['pending', 'confirmed'].includes(booking.status)).length
+  const upcomingBookings = bookings.filter(booking => lastDay(booking) >= today && ['pending', 'confirmed'].includes(booking.status)).length
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -325,7 +326,7 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-800 truncate group-hover:text-primary-500 transition-colors">{b.properties?.name}</p>
                         <div className="flex items-center gap-1 text-gray-400 text-xs mt-0.5"><MapPin size={11}/>{b.properties?.city}</div>
-                        <p className="text-xs text-gray-500 mt-1">{formatDateBR(b.date)} • R$ {Number(b.total_amount).toLocaleString('pt-BR')}</p>
+                        <p className="text-xs text-gray-500 mt-1">{bookingLabelBR(b)} • R$ {Number(b.total_amount).toLocaleString('pt-BR')}</p>
                         <p className="text-[11px] text-primary-400 mt-1 group-hover:underline">Ver detalhes</p>
                       </div>
                       <span className={`self-start text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap ${statusColors[b.status] || statusColors.pending}`}>
@@ -399,8 +400,9 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-500 flex items-center gap-1.5"><CalendarDays size={14}/> Data</span>
-                  <span className="font-medium text-gray-800">{formatDateBR(detail.date)}</span>
+                  <span className="font-medium text-gray-800 text-right">{bookingLabelBR(detail)}</span>
                 </div>
+                {bookingStayText(detail) && <p className="text-xs text-gray-600 bg-gray-50 rounded-xl p-3">{bookingStayText(detail)}</p>}
                 {detail.guests != null && <div className="flex justify-between"><span className="text-gray-500">Convidados (reserva anterior)</span><span>{detail.guests}</span></div>}
                 <div className="flex justify-between border-t pt-2.5">
                   <span className="text-gray-500">Valor total</span>
@@ -415,7 +417,7 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                     <p className="text-sm font-semibold text-green-700 mb-1.5 flex items-center gap-1.5"><CheckCircle size={15}/> Pagamento confirmado! Próximos passos:</p>
                     <ol className="text-xs text-green-700/90 space-y-1 list-decimal list-inside">
                       <li>Converse com o anfitrião pelo chat da reserva para combinar os detalhes.</li>
-                      <li>No dia {formatDateBR(detail.date)}, é só chegar {detail.properties?.address ? 'no endereço abaixo' : 'no local combinado'}.</li>
+                      <li>{lastDay(detail) > detail.date ? 'No primeiro dia' : 'No dia'}, {formatDateBR(detail.date)}, é só chegar {detail.properties?.address ? 'no endereço abaixo' : 'no local combinado'}.</li>
                       <li>Aproveite! Qualquer dúvida, fale com a equipe PoolDay.</li>
                     </ol>
                   </div>
@@ -431,7 +433,7 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                   <Link to={`/reserva/${detail.id}/chat`} onClick={() => setDetail(null)} className="btn-primary flex items-center justify-center gap-2 w-full py-3 text-sm"><MessageCircle size={17}/>Abrir conversa com o anfitrião</Link>
                   <div className="rounded-xl border border-green-200 bg-white p-3.5">
                     <p className="text-xs text-gray-500 mb-2">Contato oficial do PoolDay:</p>
-                    <a href={waLink(detail.properties?.name, detail.date, detail.id)} target="_blank" rel="noopener noreferrer"
+                    <a href={waLink(detail.properties?.name, bookingLabelBR(detail), detail.id)} target="_blank" rel="noopener noreferrer"
                       className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-green-500 text-white font-semibold text-sm hover:bg-green-600 transition-colors">
                       <MessageCircle size={18}/> Falar com o PoolDay no WhatsApp
                     </a>
@@ -452,8 +454,8 @@ export default function ClientProfile({ tab: initialTab = 'perfil' }) {
                   <CreditCard size={16}/>{detail.payment_state === 'deposit_paid' || detail.payment_state === 'awaiting_balance' ? 'Pagar valor restante' : 'Continuar pagamento'}
                 </button>
               )}
-              {['pending','confirmed'].includes(detail.status) && Number(detail.paid_amount) > 0 && detail.date >= today && <p className="mt-3 text-xs text-gray-500">Reservas pagas não têm cancelamento nem reembolso. Se tiver algum problema, fale com o suporte PoolDay.</p>}
-              {['pending','confirmed'].includes(detail.status) && detail.payment_state !== 'refund_pending' && detail.date >= today && !(Number(detail.paid_amount) > 0) && (
+              {['pending','confirmed'].includes(detail.status) && Number(detail.paid_amount) > 0 && lastDay(detail) >= today && <p className="mt-3 text-xs text-gray-500">Reservas pagas não têm cancelamento nem reembolso. Se tiver algum problema, fale com o suporte PoolDay.</p>}
+              {['pending','confirmed'].includes(detail.status) && detail.payment_state !== 'refund_pending' && lastDay(detail) >= today && !(Number(detail.paid_amount) > 0) && (
                 <button onClick={() => openCancellation(detail)} disabled={cancelling} className="w-full mt-3 text-sm font-semibold text-red-500 border border-red-200 rounded-xl py-2.5 hover:bg-red-50 transition-colors disabled:opacity-50">
                   Cancelar reserva
                 </button>

@@ -12,6 +12,8 @@ import HostPriceField from '../components/common/HostPriceField'
 import { newPhotoPath, photoFileError, PHOTO_ACCEPT } from '../lib/propertyPhoto'
 import GreenCheck from '../components/common/GreenCheck'
 import OccupiedDatesField from '../components/host/OccupiedDatesField'
+import BookingOptionsField from '../components/host/BookingOptionsField'
+import { bookingOptions } from '../lib/bookingPeriod'
 import { validOccupiedDates } from '../lib/calendar'
 import { createProperty, saveOccupiedDates } from '../lib/submitProperty'
 import PropertyVideoField from '../components/common/PropertyVideoField'
@@ -34,7 +36,7 @@ const STEPS = [
 const DEFAULT_FORM = {
   type: 'pool', description: '', rules: '', checkin_instructions: '', city: '', neighborhood: '',
   address: '', landmark: '', map_url: '', state: 'AL', cep: '', price_per_day: '', max_capacity: '',
-  hora_inicio: 8, hora_fim: 22, host_presence: 'host',
+  hora_inicio: 8, hora_fim: 22, host_presence: 'host', max_booking_days: 1, allows_overnight: false,
 }
 
 function money(value) {
@@ -176,7 +178,7 @@ export default function OnboardingWizard() {
     try {
       const { municipality_code: _municipalityCode, ...propertyForm } = form
       const payload = {
-        ...propertyForm, name: publicTitle, images, video_url: videoUrl, amenities, available_days: availableDays,
+        ...propertyForm, ...bookingOptions(form), name: publicTitle, images, video_url: videoUrl, amenities, available_days: availableDays,
         host_id: user.id, is_active: false, price_per_hour: null,
         max_capacity: Number(form.max_capacity), price_per_day: Number(form.price_per_day),
         hora_inicio: Number(form.hora_inicio), hora_fim: Number(form.hora_fim), map_url: form.map_url.trim() || null,
@@ -220,6 +222,7 @@ export default function OnboardingWizard() {
 
         {step === 0 ? <SpaceStep form={form} update={update} setForm={setForm} title={publicTitle}/> : null}
         {step === 1 ? <ScheduleStep form={form} update={update} availableDays={availableDays} toggleDay={toggleDay}/> : null}
+        {step === 1 ? <div className="card p-5 sm:p-7 mt-4"><BookingOptionsField form={form} onChange={options => setForm(previous => ({ ...previous, ...options }))} availableDays={availableDays}/></div> : null}
         {step === 1 ? <div className="card p-4 sm:p-7 mt-4"><OccupiedDatesField dates={occupiedDates} onDates={setOccupiedDates} none={noOccupied} onNone={setNoOccupied} availableDays={availableDays}/></div> : null}
         {step === 2 ? <MediaStep userId={user?.id} videoUrl={videoUrl} setVideoUrl={setVideoUrl} setVideoBusy={setVideoBusy} images={images} setImages={setImages} uploading={uploading} uploadImage={uploadImage} chooseCover={chooseCover} amenities={amenities} toggleAmenity={toggleAmenity} newAmenity={newAmenity} setNewAmenity={setNewAmenity} addCustomAmenity={addCustomAmenity}/> : null}
         {step === 3 ? <ReviewStep form={form} update={update} title={publicTitle} images={images} videoUrl={videoUrl} amenities={amenities} occupiedCount={occupied.dates.length}/> : null}
@@ -268,7 +271,7 @@ function ReviewStep({ form, update, title, images, videoUrl, amenities, occupied
   return <div className="space-y-4">
     <div className="card p-5 sm:p-7 space-y-5"><div><label className="text-sm font-semibold text-gray-700 mb-1.5 block">Descrição pública <span className="font-normal text-gray-400">(opcional)</span></label><textarea className="input-field resize-y min-h-32" placeholder="Conte como é o espaço e o que torna a experiência especial." value={form.description} onChange={event => update('description', event.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_DESCRICAO} value={form.description} onChange={value => update('description', value)}/><p className="text-xs text-gray-500 mt-1">Pode ser uma frase simples. Não inclua telefone ou redes sociais.</p></div><div><label className="text-sm font-semibold text-gray-700 mb-1.5 block">Regras <span className="font-normal text-gray-400">(opcional)</span></label><textarea className="input-field resize-y min-h-24" placeholder="Escreva suas regras ou escolha abaixo." value={form.rules} onChange={event => update('rules', event.target.value)}/><ExemplosTexto exemplos={EXEMPLOS_REGRAS} value={form.rules} onChange={value => update('rules', value)}/></div></div>
     <div className="card p-5 sm:p-7"><ArrivalFields form={form} update={update}/></div>
-    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">Confira seu anúncio</h2><div className="rounded-xl bg-primary-50 p-4 mb-4"><p className="text-xs font-bold uppercase text-primary-600">Título público</p><p className="font-bold text-gray-900 mt-1">{title}</p></div><dl className="grid sm:grid-cols-2 gap-3 text-sm"><Summary label="Local aproximado" value={[form.neighborhood, form.city, form.state].filter(Boolean).join(', ')}/><Summary label="Diária" value={`R$ ${money(form.price_per_day)}`}/><Summary label="Horário" value={`${String(form.hora_inicio).padStart(2, '0')}h às ${String(form.hora_fim).padStart(2, '0')}h`}/><Summary label="Conteúdo" value={`${images.length} ${images.length === 1 ? 'foto' : 'fotos'}${videoUrl ? ' · 1 vídeo' : ''} · ${amenities.length} ${amenities.length === 1 ? 'comodidade' : 'comodidades'}`}/><Summary label="Dias ocupados" value={occupiedCount ? `${occupiedCount} ${occupiedCount === 1 ? 'dia marcado' : 'dias marcados'}` : 'Nenhum'}/></dl><div className="flex items-start gap-2 text-xs text-gray-500 border-t mt-4 pt-4"><ShieldCheck size={17} className="text-primary-500 shrink-0"/><p>O anúncio será revisado. Foto ou texto com contato, marca, QR Code ou instrução para reservar por fora será recusado.</p></div></div>
+    <div className="card p-5 sm:p-7"><h2 className="font-bold text-gray-800 mb-3">Confira seu anúncio</h2><div className="rounded-xl bg-primary-50 p-4 mb-4"><p className="text-xs font-bold uppercase text-primary-600">Título público</p><p className="font-bold text-gray-900 mt-1">{title}</p></div><dl className="grid sm:grid-cols-2 gap-3 text-sm"><Summary label="Local aproximado" value={[form.neighborhood, form.city, form.state].filter(Boolean).join(', ')}/><Summary label="Diária" value={`R$ ${money(form.price_per_day)}`}/><Summary label="Horário" value={`${String(form.hora_inicio).padStart(2, '0')}h às ${String(form.hora_fim).padStart(2, '0')}h`}/><Summary label="Conteúdo" value={`${images.length} ${images.length === 1 ? 'foto' : 'fotos'}${videoUrl ? ' · 1 vídeo' : ''} · ${amenities.length} ${amenities.length === 1 ? 'comodidade' : 'comodidades'}`}/><Summary label="Mais de um dia" value={form.max_booking_days > 1 ? `Até ${form.max_booking_days} dias seguidos, ${form.allows_overnight ? 'pode dormir' : 'sem dormir'}` : 'Só 1 dia'}/><Summary label="Dias ocupados" value={occupiedCount ? `${occupiedCount} ${occupiedCount === 1 ? 'dia marcado' : 'dias marcados'}` : 'Nenhum'}/></dl><div className="flex items-start gap-2 text-xs text-gray-500 border-t mt-4 pt-4"><ShieldCheck size={17} className="text-primary-500 shrink-0"/><p>O anúncio será revisado. Foto ou texto com contato, marca, QR Code ou instrução para reservar por fora será recusado.</p></div></div>
   </div>
 }
 

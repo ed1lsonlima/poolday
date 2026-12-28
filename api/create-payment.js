@@ -5,6 +5,7 @@ import { getValidHostToken } from './_lib/mercadopago.js';
 import { paymentExpiration } from './_lib/paymentExpiry.js';
 import { resolvePaymentReturnOrigin } from './_lib/paymentReturnOrigin.js';
 import { SITE_URL } from './_lib/site.js';
+import { bookingLabelBR } from '../src/lib/bookingPeriod.js';
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
     // 1. Busca a reserva. NUNCA confia em valores vindos do navegador.
     const { data: booking, error: bookingError } = await supabase
       .from('bookings')
-      .select('id, host_id, client_id, property_id, status, date, payment_plan, payment_state, total_amount')
+      .select('id, host_id, client_id, property_id, status, date, end_date, payment_plan, payment_state, total_amount')
       .eq('id', bookingId)
       .single();
 
@@ -113,7 +114,7 @@ export default async function handler(req, res) {
       body: {
         items: [{
           id: booking.id,
-          title: `PoolDay — ${stage === 'deposit' ? 'entrada' : stage === 'balance' ? 'saldo' : 'reserva'} — ${property.name} (${booking.date})`,
+          title: `PoolDay — ${stage === 'deposit' ? 'entrada' : stage === 'balance' ? 'saldo' : 'reserva'} — ${property.name} — ${bookingLabelBR(booking)}`,
           quantity: 1,
           unit_price: totalAmount,
           currency_id: 'BRL',

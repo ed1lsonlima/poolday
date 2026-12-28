@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   if (!uuid.test(bookingId || '')) return sendError(res, 400, 'Reserva inválida.')
   try {
     const { data: booking, error: bookingError } = await db.from('bookings')
-      .select('id,client_id,host_id,status,payment_state,paid_amount,cancelled_at,host_presence,date,property_id')
+      .select('id,client_id,host_id,status,payment_state,paid_amount,cancelled_at,host_presence,date,end_date,property_id')
       .eq('id', bookingId).maybeSingle()
     if (bookingError) throw bookingError
     if (!booking || ![booking.client_id, booking.host_id].includes(user.id)) return sendError(res, 403, 'Esta conversa não pertence à sua reserva.')
@@ -32,7 +32,7 @@ export default async function handler(req, res) {
     const canWrite = bookingChatWritable(booking)
 
     if (req.method === 'GET') {
-      if (!hasAccepted) return res.status(200).json({ role, accepted: false, canWrite, bookingDate: booking.date, messages: [], noticeVersion: CHAT_NOTICE_VERSION })
+      if (!hasAccepted) return res.status(200).json({ role, accepted: false, canWrite, bookingDate: booking.date, bookingEndDate: booking.end_date, messages: [], noticeVersion: CHAT_NOTICE_VERSION })
       const before = req.query?.before
       if (before && Number.isNaN(Date.parse(before))) return sendError(res, 400, 'Página inválida.')
       let query = db.from('messages').select('id,sender_id,content,created_at,edited_at,deleted_at,read,reply_to_id')
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
       }
       await db.from('notifications').update({ read_at: new Date().toISOString() })
         .eq('user_id', user.id).eq('booking_id', bookingId).in('kind', ['chat', 'chat_urgent']).is('read_at', null)
-      return res.status(200).json({ role, accepted: true, canWrite, bookingDate: booking.date,
+      return res.status(200).json({ role, accepted: true, canWrite, bookingDate: booking.date, bookingEndDate: booking.end_date,
         messages: (messages || []).reverse().map(message => ({ ...message, reply: replyById.get(message.reply_to_id) || null })),
         hasMore: messages?.length === 50, noticeVersion: CHAT_NOTICE_VERSION })
     }
@@ -119,7 +119,8 @@ export default async function handler(req, res) {
     if (!canWrite) return sendError(res, 403, 'Esta conversa está disponível apenas para consulta.')
     const content = String(req.body?.content || '').trim()
     if (!content || content.length > 1000) return sendError(res, 400, 'Escreva uma mensagem de até 1000 caracteres.')
-    const urgent = req.body?.urgent === true && booking.date === new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Maceio' })
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Maceio' })
+    const urgent = req.body?.urgent === true && booking.date <= today && today <= booking.end_date
     let blockedReason = externalContactReason(content)
     if (!blockedReason && mayBeContactFragment(content)) {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()

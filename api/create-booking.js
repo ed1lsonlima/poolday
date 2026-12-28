@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { requireUser } from './_lib/auth.js';
 
+const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`)) && new Date(`${value}T12:00:00Z`).toISOString().slice(0, 10) === value;
+
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY,
@@ -15,8 +17,8 @@ export default async function handler(req, res) {
     const user = await requireUser(req, res, supabase);
     if (!user) return;
 
-    const { propertyId, date, expectedTotal } = req.body || {};
-    if (typeof propertyId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(propertyId) || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`)) || new Date(`${date}T12:00:00Z`).toISOString().slice(0, 10) !== date || !Number.isFinite(Number(expectedTotal)) || Number(expectedTotal) <= 0) {
+    const { propertyId, date, endDate = date, overnight = false, expectedTotal } = req.body || {};
+    if (typeof propertyId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(propertyId) || !validDate(date) || !validDate(endDate) || endDate < date || typeof overnight !== 'boolean' || !Number.isFinite(Number(expectedTotal)) || Number(expectedTotal) <= 0) {
       return res.status(400).json({ error: 'Espaço e data são obrigatórios.' });
     }
 
@@ -32,19 +34,22 @@ export default async function handler(req, res) {
     if (abertosError && !['42883', 'PGRST202'].includes(abertosError.code)) throw abertosError;
     if (abertos === false && !adm) return res.status(403).json({ error: 'clientes_fechados', message: 'As reservas ainda não foram abertas. Deixe seu WhatsApp na página inicial para ser avisado.' });
 
-    const { data, error } = await supabase.rpc('create_booking_hold_v2', {
+    // O banco confere dias, permissões e preço. Daqui só vai o que o cliente viu na tela, para comparar.
+    const { data, error } = await supabase.rpc('create_booking_hold_v3', {
       p_property_id: propertyId,
       p_client_id: user.id,
-      p_date: date,
-      p_guests: null,
+      p_start: date,
+      p_end: endDate,
+      p_overnight: overnight,
       p_expected_total: Number(expectedTotal),
     });
 
     if (error) {
       const message = error.message || '';
-      if (message.includes('DATA_INDISPONIVEL')) return res.status(409).json({ error: 'data_indisponivel', message: 'Essa data acabou de ser reservada. Escolha outra.' });
+      if (message.includes('DATA_INDISPONIVEL')) return res.status(409).json({ error: 'data_indisponivel', message: endDate > date ? 'Um desses dias não está mais livre. Escolha outras datas.' : 'Essa data acabou de ser reservada. Escolha outra.' });
+      if (['LIMITE_DE_DIAS', 'CONDICOES_ALTERADAS', 'PERIODO_INVALIDO'].some(code => message.includes(code))) return res.status(409).json({ error: 'condicoes_alteradas', message: 'As condições deste espaço mudaram. Atualize a página e escolha as datas de novo.' });
       if (message.includes('PRECO_ALTERADO')) return res.status(409).json({ error: 'preco_alterado', message: 'O preço mudou. Confira o novo total antes de reservar.' });
-      if (message.includes('LIMITE_DATAS_PRESAS')) return res.status(429).json({ error: 'limite_datas_presas', message: 'Você já tem 2 datas aguardando pagamento. Conclua ou cancele uma delas em Minhas Reservas.' });
+      if (message.includes('LIMITE_DATAS_PRESAS')) return res.status(429).json({ error: 'limite_datas_presas', message: 'Você já tem 2 reservas aguardando pagamento. Conclua ou cancele uma delas em Minhas Reservas.' });
       if (message.includes('VERIFICACAO_PENDENTE')) return res.status(409).json({ error: 'espaco_indisponivel', message: 'Este espaço não está recebendo novas reservas no momento.' });
       if (message.includes('ESPACO_INDISPONIVEL')) return res.status(400).json({ error: 'espaco_indisponivel', message: 'Este espaço não está disponível.' });
       throw error;

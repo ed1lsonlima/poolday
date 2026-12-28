@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     if (!validDate(date) || date < new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Maceio' })) return res.status(400).json({ error: 'Selecione uma data futura válida.' })
     const presence = req.body?.presence
     if (presence !== null && !validPresence.has(presence)) return res.status(400).json({ error: 'Escolha como o cliente será recebido.' })
-    const { data: bookings, error: bookingError } = await db.from('bookings').select('id,status,hold_expires_at').eq('property_id', propertyId).eq('date', date).in('status', ['pending','confirmed'])
+    const { data: bookings, error: bookingError } = await db.from('bookings').select('id,status,hold_expires_at').eq('property_id', propertyId).lte('date', date).gte('end_date', date).in('status', ['pending','confirmed'])
     if (bookingError) throw bookingError
     if (bookings?.some(booking => booking.status === 'confirmed' || !booking.hold_expires_at || new Date(booking.hold_expires_at) > new Date())) return res.status(409).json({ error: 'Essa data já tem reserva ou bloqueio de pagamento. Não é possível alterar a recepção agora.' })
     const result = presence === null

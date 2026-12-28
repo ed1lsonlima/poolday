@@ -107,7 +107,7 @@ export function Painel({ fonte = dias => supabase.rpc('painel_dono', { p_dias: d
           <Lista itens={dados.pessoas.ultimos_cadastros} vazio="Nenhum cadastro ainda." linha={p => <li key={`${p.nome}${p.criado}`} className="py-2 flex justify-between gap-3 text-sm"><span className="min-w-0"><b className="block truncate">{p.nome}</b><span className="text-xs text-gray-400">{nomeTipo(p.tipo)}{p.cidade ? ` · ${p.cidade}` : ''}</span></span><span className="text-xs text-gray-400 shrink-0">{quando(p.criado)}</span></li>}/>
         </Card>
         <Card icon={CalendarDays} titulo="Próximas reservas" nota={`Comissão total: ${dinheiro(dados.dinheiro.comissao_total)}`}>
-          <Lista itens={dados.reservas.proximas} vazio="Nenhuma reserva paga marcada." linha={r => <li key={`${r.data}${r.espaco}`} className="py-2 flex justify-between gap-3 text-sm"><span className="min-w-0"><b>{diaCurto(r.data)}</b> <span className="text-gray-600">{r.espaco}</span></span><span className="text-xs text-gray-500 shrink-0">{dinheiro(r.total)}</span></li>}/>
+          <Lista itens={dados.reservas.proximas} vazio="Nenhuma reserva paga marcada." linha={r => <li key={`${r.data}${r.espaco}`} className="py-2 flex justify-between gap-3 text-sm"><span className="min-w-0"><b>{diaCurto(r.data)}{r.fim && r.fim !== r.data ? ` a ${diaCurto(r.fim)}` : ''}</b> <span className="text-gray-600">{r.espaco}</span></span><span className="text-xs text-gray-500 shrink-0">{dinheiro(r.total)}</span></li>}/>
           <p className="text-xs text-gray-400 mt-3">{numero(dados.reservas.confirmadas)} reserva(s) paga(s) desde o início · {dinheiro(dados.dinheiro.pago_total)} pagos pelos clientes.</p>
         </Card>
       </div>

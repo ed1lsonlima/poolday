@@ -12,7 +12,7 @@ const ERRORS = [
   ['FORBIDDEN', 403, 'Você não pode registrar este aviso.'],
   ['RESERVA_NAO_ENCONTRADA', 404, 'Reserva não encontrada.'],
   ['RESERVA_NAO_CONFIRMADA', 409, 'Só é possível avisar em uma reserva confirmada.'],
-  ['FORA_DO_PRAZO', 409, 'Este aviso vale no dia da diária e até 12h do dia seguinte. Fale com o suporte PoolDay.'],
+  ['FORA_DO_PRAZO', 409, 'Este aviso vale nos dias da reserva e até 12h do dia seguinte ao último. Fale com o suporte PoolDay.'],
 ]
 
 export default async function handler(req, res) {

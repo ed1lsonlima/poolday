@@ -9,6 +9,8 @@ export function propertyStepError(step, { form, images, amenities, availableDays
     const start = Number(form.hora_inicio), end = Number(form.hora_fim)
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > 23 || start >= end) return 'O horário final precisa ser depois do inicial.'
     if (end - start < 7) return 'A diária precisa ter pelo menos 7 horas de funcionamento.'
+    const maxDays = Number(form.max_booking_days ?? 1)
+    if (!Number.isInteger(maxDays) || maxDays < 1 || maxDays > 30) return 'Escolha até quantos dias seguidos você aceita.'
     // Só o cadastro novo faz essa pergunta; na edição, as datas ficam no calendário do painel.
     if (occupied && !occupied.none && !occupied.dates.length) return 'Toque nos dias que já estão ocupados ou marque “Não tenho nenhum”.'
   }

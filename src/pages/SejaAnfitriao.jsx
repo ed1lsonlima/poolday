@@ -64,7 +64,7 @@ const VANTAGENS = [
   { icon: CalendarDays, titulo: 'Agenda sempre em dia', texto: 'Você marca os dias em que recebe. Dia reservado sai da agenda sozinho. Nada de reservar o mesmo dia duas vezes.' },
   { icon: LayoutDashboard, titulo: 'Tudo num lugar só', texto: 'Reservas, pagamentos e conversas com clientes ficam no seu painel, e não espalhados em prints e anotações.' },
   { icon: ShieldCheck, titulo: 'Reserva paga e garantida', texto: 'O cliente paga a diária pelo site para reservar. Reserva paga não é cancelada, e o endereço só aparece depois do pagamento.' },
-  { icon: SlidersHorizontal, titulo: 'Você decide tudo', texto: 'Preço da diária, dias, horário, limite de pessoas e regras da casa. Quer usar o espaço num dia? É só bloquear.' },
+  { icon: SlidersHorizontal, titulo: 'Você decide tudo', texto: 'Preço da diária, dias, horário, limite de pessoas e regras da casa. Você também escolhe se aceita mais de um dia e se o cliente pode dormir. Quer usar o espaço num dia? É só bloquear.' },
 ]
 
 const maskWhats = (v) => {

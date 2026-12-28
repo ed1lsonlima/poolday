@@ -3,7 +3,7 @@ import LegalLayout from '../components/common/LegalLayout'
 
 export default function Termos() {
   return (
-    <LegalLayout title="Termos de Uso" updated="novembro de 2026">
+    <LegalLayout title="Termos de Uso" updated="dezembro de 2026">
       <p>Bem-vindo ao PoolDay. Estes Termos de Uso regulam o acesso e a utilização da plataforma, que conecta pessoas que desejam alugar piscinas, chácaras e espaços de lazer ("Hóspedes") a pessoas que oferecem esses espaços ("Anfitriões"). Ao criar uma conta ou usar o PoolDay, você concorda com estes termos.</p>
 
       <h2>1. O que é o PoolDay</h2>
@@ -14,6 +14,7 @@ export default function Termos() {
 
       <h2>3. Reservas e pagamento</h2>
       <p>As reservas são pagas dentro da plataforma através do Mercado Pago, sempre pelo valor total, no momento da reserva. Nas 3 primeiras reservas promocionais de cada Anfitrião, a taxa do Anfitrião é de 0% sobre a diária anunciada. A partir da 4ª, o PoolDay desconta 7% da diária anunciada do Anfitrião. Em todas as reservas, o Hóspede paga a diária anunciada mais uma taxa de serviço de 8% sobre ela. O valor total, com a taxa, aparece antes do pagamento. Tarifas de processamento do Mercado Pago podem ser deduzidas separadamente. O Hóspede só deve efetuar pagamentos pelos canais oficiais da plataforma.</p>
+      <p>O Anfitrião escolhe se aceita reserva de mais de um dia, até quantos dias seguidos e se o Hóspede pode dormir no espaço. Nesse caso, o valor é a diária anunciada multiplicada pelo número de dias, mais a taxa de serviço, e a reserva de vários dias conta como uma única reserva na promoção do Anfitrião. Quando não é permitido dormir, o Hóspede usa o espaço somente no horário do anúncio, sai ao fim de cada dia e volta no dia seguinte. Quando é permitido, a entrada é no horário de início do primeiro dia e a saída no horário final do último. A página do espaço e o resumo antes do pagamento mostram qual é o caso. Mudanças feitas pelo Anfitrião no anúncio não alteram reservas já feitas.</p>
 
       <h2>4. Responsabilidades do Anfitrião</h2>
       <p>O Anfitrião é responsável por garantir que as informações do anúncio (fotos, vídeo, preço, capacidade, comodidades e regras) sejam precisas, que o espaço esteja em condições seguras de uso, e por cumprir a reserva confirmada.</p>

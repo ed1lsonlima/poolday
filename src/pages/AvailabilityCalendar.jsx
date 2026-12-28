@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Info, Lock, Save,
 import toast from 'react-hot-toast'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
+import { holdsDates, lastDay, periodDates } from '../lib/bookingPeriod'
 import { MONTHS, WEEKDAYS, monthCells, toKey } from '../lib/calendar'
 
 export default function AvailabilityCalendar() {
@@ -35,12 +36,12 @@ export default function AvailabilityCalendar() {
 
     const [{ data: blocked }, { data: bookings }] = await Promise.all([
       supabase.from('blocked_dates').select('date').eq('property_id', id),
-      supabase.from('bookings').select('date').eq('property_id', id).in('status', ['pending', 'confirmed']),
+      supabase.from('bookings').select('date,end_date,status,payment_state,hold_expires_at').eq('property_id', id).in('status', ['pending', 'confirmed']),
     ])
     const blockedSet = new Set((blocked || []).map(item => item.date))
     setBlockedDates(blockedSet)
     setPendingBlocked(new Set(blockedSet))
-    setBookedDates(new Set((bookings || []).map(item => item.date)))
+    setBookedDates(new Set((bookings || []).filter(item => holdsDates(item)).flatMap(item => periodDates(item.date, lastDay(item)))))
     setLoading(false)
   }
 
@@ -106,8 +107,9 @@ export default function AvailabilityCalendar() {
       }
       setBlockedDates(new Set(pendingBlocked))
       toast.success('Disponibilidade atualizada!')
-    } catch {
-      toast.error('Não foi possível salvar. Tente novamente.')
+    } catch (error) {
+      if (error?.message?.includes('DIA_RESERVADO')) { toast.error('Um desses dias acabou de ser reservado e não pode ser fechado. Confira o calendário.'); fetchData() }
+      else toast.error('Não foi possível salvar. Tente novamente.')
     } finally {
       setSaving(false)
     }

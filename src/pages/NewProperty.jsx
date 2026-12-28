@@ -15,6 +15,8 @@ import PropertyVideoField from '../components/common/PropertyVideoField'
 import { removeVideo } from '../lib/propertyVideo'
 import { newPhotoPath, photoFileError, PHOTO_ACCEPT } from '../lib/propertyPhoto'
 import { buildPublicPropertyTitle, containsExternalContact } from '../lib/propertySafety'
+import BookingOptionsField from '../components/host/BookingOptionsField'
+import { bookingOptions } from '../lib/bookingPeriod'
 import VisitConsentField from '../components/host/VisitConsentField'
 
 const TYPES = [
@@ -41,7 +43,7 @@ export default function NewProperty() {
     type: 'pool', description: '', rules: '', checkin_instructions: '',
     city: '', neighborhood: '', address: '', landmark: '', map_url: '', state: 'AL', cep: '',
     price_per_day: '', max_capacity: '',
-    hora_inicio: 8, hora_fim: 22, host_presence: 'host',
+    hora_inicio: 8, hora_fim: 22, host_presence: 'host', max_booking_days: 1, allows_overnight: false,
   })
 
   useEffect(() => { if (isEditing) loadProperty() }, [id])
@@ -49,7 +51,7 @@ export default function NewProperty() {
   async function loadProperty() {
     const { data } = await supabase.from('properties').select('*').eq('id', id).single()
     if (data) {
-      setForm({ type: data.type, description: data.description || '', rules: data.rules || '', checkin_instructions: data.checkin_instructions || '', city: data.city, neighborhood: data.neighborhood || '', address: data.address || '', landmark: data.landmark || '', map_url: data.map_url || '', state: data.state || 'AL', cep: data.cep || '', price_per_day: data.price_per_day || data.price_per_hour, max_capacity: data.max_capacity, hora_inicio: data.hora_inicio ?? 8, hora_fim: data.hora_fim ?? 22, host_presence: data.host_presence || 'host' })
+      setForm({ type: data.type, description: data.description || '', rules: data.rules || '', checkin_instructions: data.checkin_instructions || '', city: data.city, neighborhood: data.neighborhood || '', address: data.address || '', landmark: data.landmark || '', map_url: data.map_url || '', state: data.state || 'AL', cep: data.cep || '', price_per_day: data.price_per_day || data.price_per_hour, max_capacity: data.max_capacity, hora_inicio: data.hora_inicio ?? 8, hora_fim: data.hora_fim ?? 22, host_presence: data.host_presence || 'host', max_booking_days: data.max_booking_days || 1, allows_overnight: data.allows_overnight === true })
       setImages(data.images || [])
       setVideoUrl(data.video_url || null)
       setSavedVideoUrl(data.video_url || null)
@@ -123,7 +125,7 @@ export default function NewProperty() {
     setLoading(true)
     try {
       const { municipality_code: _municipalityCode, ...propertyForm } = form
-      const payload = { ...propertyForm, name: buildPublicPropertyTitle({ ...form, amenities }), images, amenities, available_days: availableDays, host_id: user.id, is_active: false, price_per_hour: null, max_capacity: Number(form.max_capacity), price_per_day: Number(form.price_per_day), hora_inicio: Number(form.hora_inicio), hora_fim: Number(form.hora_fim), video_url: videoUrl, map_url: form.map_url?.trim() || null }
+      const payload = { ...propertyForm, ...bookingOptions(form), name: buildPublicPropertyTitle({ ...form, amenities }), images, amenities, available_days: availableDays, host_id: user.id, is_active: false, price_per_hour: null, max_capacity: Number(form.max_capacity), price_per_day: Number(form.price_per_day), hora_inicio: Number(form.hora_inicio), hora_fim: Number(form.hora_fim), video_url: videoUrl, map_url: form.map_url?.trim() || null }
       if (isEditing) {
         const { data, error } = await supabase.from('properties').update(payload).eq('id', id).eq('host_id', user.id).select('id').single()
         if (error) throw error
@@ -286,6 +288,10 @@ export default function NewProperty() {
             </div>
 
             <p className="text-xs text-gray-400 mt-3">O cliente reserva a diária inteira dentro desse horário. Não há seleção de quantidade de horas.</p>
+          </div>
+
+          <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+            <BookingOptionsField form={form} onChange={options => setForm(previous => ({ ...previous, ...options }))} availableDays={availableDays}/>
           </div>
 
           {/* Descrição */}

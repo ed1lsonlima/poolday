@@ -12,6 +12,7 @@ import { guestTotal } from '../lib/hostPricing'
 import { withReviewAuthors } from '../lib/publicProfiles'
 import { publicFirstName } from '../lib/propertySafety'
 import { paymentPlanForDate } from '../lib/bookingPolicy'
+import { nextPeriod, periodDays, periodError, periodLabel, stayText } from '../lib/bookingPeriod'
 
 export default function PropertyDetail() {
   const { id } = useParams()
@@ -26,6 +27,8 @@ export default function PropertyDetail() {
   const [loading, setLoading] = useState(true)
   const [imgIndex, setImgIndex] = useState(0)
   const [selectedDate, setSelectedDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const selectedDays = Math.max(1, periodDays(selectedDate, endDate))
   const [bookingLoading, setBookingLoading] = useState(false)
   const [isFav, setIsFav] = useState(false)
   const [unavailableDates, setUnavailableDates] = useState(new Set())
@@ -37,7 +40,7 @@ export default function PropertyDetail() {
 
   useEffect(() => {
     const request = ++propertyRequest.current
-    setLoading(true); setProperty(null); setHost(null); setReviews([]); setImgIndex(0); setSelectedDate(''); setUnavailableDates(new Set()); setLightbox(false); setVideoOpen(false)
+    setLoading(true); setProperty(null); setHost(null); setReviews([]); setImgIndex(0); setSelectedDate(''); setEndDate(''); setUnavailableDates(new Set()); setLightbox(false); setVideoOpen(false)
     fetchProperty(request)
     return () => { propertyRequest.current++ }
   }, [id])
@@ -49,11 +52,11 @@ export default function PropertyDetail() {
     const controller = new AbortController()
     setQuote(null)
     setQuoteLoading(true)
-    fetch(`/api/booking-quote?propertyId=${encodeURIComponent(property.id)}`, { signal: controller.signal })
+    fetch(`/api/booking-quote?propertyId=${encodeURIComponent(property.id)}&days=${selectedDays}`, { signal: controller.signal })
       .then(async response => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'Não foi possível consultar o preço.')
-        const holdKey = user ? `poolday:hold:${user.id}:${property.id}:${selectedDate}` : null
+        const holdKey = user ? `poolday:hold:${user.id}:${property.id}:${selectedDate}:${endDate || selectedDate}` : null
         let saved = null
         try { if (holdKey) saved = JSON.parse(sessionStorage.getItem(holdKey) || 'null') } catch { /* ignora rascunho inválido */ }
         if (saved?.totalAmount && Date.parse(saved.holdExpiresAt) > Date.now()) {
@@ -63,7 +66,7 @@ export default function PropertyDetail() {
       .catch(error => { if (error.name !== 'AbortError') toast.error(error.message) })
       .finally(() => { if (!controller.signal.aborted) setQuoteLoading(false) })
     return () => controller.abort()
-  }, [property?.id, selectedDate, user?.id])
+  }, [property?.id, selectedDate, endDate, user?.id])
   useEffect(() => {
     if (!lightbox && !videoOpen) return
     const onKey = e => { if (e.key === 'Escape') { setLightbox(false); setVideoOpen(false) } }
@@ -130,6 +133,17 @@ export default function PropertyDetail() {
     }
   }
 
+  const maxDays = Number(property?.max_booking_days) || 1
+  const overnight = selectedDays > 1 && property?.allows_overnight === true
+  const periodOptions = { maxDays, availableWeekdays: property?.available_days, unavailable: unavailableDates }
+
+  function chooseDay(day) {
+    const next = nextPeriod({ start: selectedDate, end: endDate }, day, periodOptions)
+    if (next.error) toast.error(next.error)
+    setSelectedDate(next.start)
+    setEndDate(next.end)
+  }
+
   async function handleBooking() {
     if (reservasFechadas) { toast('As reservas abrem em breve. Deixe seu WhatsApp para ser avisado.'); return }
     if (!user) { toast.error('Faça login para reservar!'); navigate('/entrar'); return }
@@ -137,10 +151,8 @@ export default function PropertyDetail() {
     if (!quote || quoteLoading) { toast.error('Aguarde o cálculo do valor total.'); return }
     if (!acceptedNoRefund) { toast.error('Marque que leu e concorda: reserva paga não tem cancelamento nem reembolso.'); document.getElementById('aceite-sem-reembolso')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return }
 
-    const weekday = new Date(selectedDate + 'T00:00:00').getDay()
-    if (property.available_days?.length && !property.available_days.includes(weekday)) {
-      toast.error('O anfitrião não atende nesse dia da semana.'); return
-    }
+    const invalidPeriod = periodError(selectedDate, endDate, periodOptions)
+    if (invalidPeriod) { toast.error(invalidPeriod); return }
 
     setBookingLoading(true)
     try {
@@ -149,7 +161,7 @@ export default function PropertyDetail() {
 
       // Guarda a reserva temporária no navegador para retomar o mesmo checkout
       // se a internet cair depois de o servidor criar a preferência de pagamento.
-      const holdKey = `poolday:hold:${user.id}:${property.id}:${selectedDate}`
+      const holdKey = `poolday:hold:${user.id}:${property.id}:${selectedDate}:${endDate || selectedDate}`
       let savedHold = null
       try { savedHold = JSON.parse(sessionStorage.getItem(holdKey) || 'null') } catch { sessionStorage.removeItem(holdKey) }
       let bookingId = savedHold?.bookingId && new Date(savedHold.holdExpiresAt).getTime() > Date.now() && Math.round(Number(savedHold.totalAmount) * 100) === Math.round(Number(quote.totalAmount) * 100) ? savedHold.bookingId : null
@@ -158,9 +170,10 @@ export default function PropertyDetail() {
         const bookingRes = await fetch('/api/create-booking', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ propertyId: property.id, date: selectedDate, expectedTotal: quote.totalAmount }),
+          body: JSON.stringify({ propertyId: property.id, date: selectedDate, endDate: endDate || selectedDate, overnight, expectedTotal: quote.totalAmount }),
         })
         const bookingData = await bookingRes.json()
+        if (bookingData.error === 'data_indisponivel') { setSelectedDate(''); setEndDate(''); fetchUnavailable() }
         if (!bookingRes.ok || !bookingData.bookingId) throw new Error(bookingData.message || bookingData.error || 'Não foi possível reservar esta data.')
         bookingId = bookingData.bookingId
         sessionStorage.setItem(holdKey, JSON.stringify({ bookingId, holdExpiresAt: bookingData.holdExpiresAt, totalAmount: Number(bookingData.totalAmount), listedPrice: Number(quote.listedPrice), guestServiceFee: Number(bookingData.guestServiceFee) }))
@@ -202,7 +215,9 @@ export default function PropertyDetail() {
 
   if (!property) return null
   const images = property.images?.length ? property.images : ['https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?w=800&q=80']
-  const listedPrice = Number(quote?.listedPrice ?? property.price_per_day ?? property.price_per_hour ?? 0)
+  const dailyPrice = Number(property.price_per_day ?? property.price_per_hour ?? 0)
+  const dailyTotal = guestTotal(dailyPrice)
+  const listedPrice = Number(quote?.listedPrice ?? dailyPrice * selectedDays)
   const totalAmount = quote ? Number(quote.totalAmount) : guestTotal(listedPrice)
   const paymentSummary = selectedDate && quote ? paymentPlanForDate(selectedDate, totalAmount) : null
   const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0
@@ -255,7 +270,7 @@ export default function PropertyDetail() {
               )}
               <div className="flex items-center gap-1"><MapPin size={14}/>{property.city} — BR</div>
               <div className="flex items-center gap-1"><Users size={14}/>Até {property.max_capacity} pessoas</div>
-              <div className="flex items-center gap-1"><Clock size={14}/>Diária completa</div>
+              <div className="flex items-center gap-1"><Clock size={14}/>{maxDays > 1 ? `De 1 a ${maxDays} dias` : 'Diária completa'}</div>
             </div>
 
             <div className="flex flex-wrap gap-2 mb-6">
@@ -358,7 +373,7 @@ export default function PropertyDetail() {
           <div className="lg:w-96 shrink-0">
             <div className="sticky top-20 border-2 border-gray-100 rounded-3xl p-6 shadow-xl">
               <div className="flex items-baseline gap-2 mb-1">
-                <span className="text-2xl font-bold text-gray-800">R$ {totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(totalAmount) ? 0 : 2 })}</span>
+                <span className="text-2xl font-bold text-gray-800">R$ {dailyTotal.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(dailyTotal) ? 0 : 2 })}</span>
                 <span className="text-gray-500">/diária</span>
               </div>
               <p className="text-xs text-gray-600 mb-2">Preço final, com a taxa de serviço incluída.</p>
@@ -366,13 +381,16 @@ export default function PropertyDetail() {
 
               <div className="space-y-3 mb-4">
                 <div>
-                  <label className="text-xs font-semibold text-gray-500 uppercase mb-2 block">Escolha a data</label>
+                  <label className="text-xs font-semibold text-gray-500 uppercase mb-2 block">{maxDays > 1 ? 'Escolha um dia ou mais' : 'Escolha a data'}</label>
+                  {maxDays > 1 && <p className="text-xs text-gray-600 mb-2">Para um dia, toque uma vez. Para mais dias, toque no primeiro e no último. Até {maxDays} dias seguidos.</p>}
                   <BookingCalendar
                     value={selectedDate}
-                    onChange={setSelectedDate}
+                    rangeEnd={endDate}
+                    onChange={chooseDay}
                     availableWeekdays={property.available_days}
                     unavailableDates={unavailableDates}
                   />
+                  {selectedDate && maxDays > 1 && <div className="flex items-center justify-between gap-3 mt-3 text-sm"><p role="status" className="font-semibold text-gray-800">{endDate ? periodLabel(selectedDate, endDate) : `${periodLabel(selectedDate)} (1 dia)`}</p><button type="button" onClick={() => { setSelectedDate(''); setEndDate('') }} className="min-h-11 text-xs font-semibold text-primary-600">Limpar</button></div>}
                 </div>
                 <p className="text-xs text-gray-500">A diária inclui o espaço para seu grupo. Respeite o limite de {property.max_capacity} pessoas.</p>
               </div>
@@ -380,9 +398,12 @@ export default function PropertyDetail() {
               {(property.hora_inicio != null && property.hora_fim != null) && (
                 <div className="flex items-start gap-2 text-xs text-gray-500 mb-4 bg-gray-50 rounded-xl p-3">
                   <Clock size={14} className="text-primary-500 shrink-0 mt-0.5"/>
-                  <span>
+                  {maxDays > 1 ? <span className="space-y-1.5">
+                    <span className="block"><b className="text-gray-700">Reserva de 1 dia:</b> {stayText({ start: property.hora_inicio, end: property.hora_fim, days: 1 })}</span>
+                    <span className="block"><b className="text-gray-700">Mais de um dia, {property.allows_overnight ? 'pode dormir' : 'sem dormir'}:</b> {stayText({ start: property.hora_inicio, end: property.hora_fim, days: 2, overnight: property.allows_overnight })}</span>
+                  </span> : <span>
                     Funciona das <b className="text-gray-700">{String(property.hora_inicio).padStart(2,'0')}h às {String(property.hora_fim).padStart(2,'0')}h</b>. A reserva inclui todo esse período.
-                  </span>
+                  </span>}
                 </div>
               )}
 
@@ -393,7 +414,9 @@ export default function PropertyDetail() {
 
               {selectedDate && (
                 <div className="text-sm text-gray-600 space-y-1.5 pt-3 border-t">
-                  <div className="flex justify-between"><span>1 diária</span><span>R$ {listedPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
+                  <p className="font-semibold text-gray-800">{periodLabel(selectedDate, endDate)}</p>
+                  {property.hora_inicio != null && <p className="text-xs pb-1">{stayText({ start: property.hora_inicio, end: property.hora_fim, days: selectedDays, overnight })}</p>}
+                  <div className="flex justify-between"><span>{selectedDays === 1 ? '1 diária' : `${selectedDays} diárias de R$ ${dailyPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}</span><span>R$ {listedPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
                   {quote?.guestServiceFee > 0 && <div className="flex justify-between"><span>Taxa de serviço PoolDay</span><span>R$ {Number(quote.guestServiceFee).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>}
                   <div className="flex justify-between font-bold text-gray-800 pt-1 border-t"><span>Total a pagar</span><span>{quote ? `R$ ${totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Calculando...'}</span></div>
                   <div id="aceite-sem-reembolso" className="rounded-xl bg-amber-50 border border-amber-200 p-3 mt-3 text-xs text-amber-900 space-y-2">
@@ -422,7 +445,7 @@ export default function PropertyDetail() {
 
       {/* Bottom bar mobile */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 flex items-center justify-between lg:hidden z-40">
-        <div><span className="font-bold text-gray-800 text-lg">R$ {totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(totalAmount) ? 0 : 2 })}</span><span className="text-gray-500 text-sm"> total</span></div>
+        <div><span className="font-bold text-gray-800 text-lg">R$ {totalAmount.toLocaleString('pt-BR', { minimumFractionDigits: Number.isInteger(totalAmount) ? 0 : 2 })}</span><span className="text-gray-500 text-sm"> {selectedDate ? 'total' : '/diária'}</span>{selectedDays > 1 && <span className="block text-xs text-gray-500">{selectedDays} dias</span>}</div>
         <button onClick={handleBooking} disabled={reservasFechadas || bookingLoading || quoteLoading || !quote || !selectedDate} className="btn-primary px-8 py-3 text-sm disabled:opacity-60">
           {bookingLoading ? 'Aguarde...' : paymentSummary?.paymentPlan === 'deposit' ? 'Pagar 50%' : 'Reservar'}
         </button>
