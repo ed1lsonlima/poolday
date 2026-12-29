@@ -8,10 +8,19 @@
           }
     ],
     "rewrites": [
-          { "source": "/indique", "destination": "/indique.html" },
+          { "source": "/explorar", "destination": "/explorar.html" },
+          { "source": "/anunciar-piscina-maceio", "destination": "/anunciar-piscina-maceio.html" },
           { "source": "/seja-anfitriao", "destination": "/seja-anfitriao.html" },
+          { "source": "/indique", "destination": "/indique.html" },
+          { "source": "/indique/regras", "destination": "/indique-regras.html" },
+          { "source": "/cadastro", "destination": "/cadastro.html" },
+          { "source": "/termos", "destination": "/termos.html" },
+          { "source": "/privacidade", "destination": "/privacidade.html" },
+          { "source": "/acordo-anfitriao", "destination": "/acordo-anfitriao.html" },
+          { "source": "/cancelamento", "destination": "/cancelamento.html" },
+          { "source": "/espaco/:id", "destination": "/espaco.html" },
           { "source": "/dono", "destination": "/dono.html" },
           { "source": "/dono/:path*", "destination": "/dono.html" },
-          { "source": "/((?!api/).*)", "destination": "/index.html" }
+          { "source": "/((?!api/).*)", "destination": "/outras.html" }
     ]
 }

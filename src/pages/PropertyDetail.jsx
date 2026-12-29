@@ -12,6 +12,8 @@ import { guestTotal } from '../lib/hostPricing'
 import { withReviewAuthors } from '../lib/publicProfiles'
 import { publicFirstName } from '../lib/propertySafety'
 import { paymentPlanForDate } from '../lib/bookingPolicy'
+import { metaDoEspaco } from '../lib/espacoPublico'
+import { aplicarMeta } from '../lib/metaTags'
 import { nextPeriod, periodDays, periodError, periodLabel, stayText } from '../lib/bookingPeriod'
 
 export default function PropertyDetail() {
@@ -85,7 +87,7 @@ export default function PropertyDetail() {
     if (request !== propertyRequest.current) return
     if (!data) { navigate('/explorar'); return }
     setProperty(data)
-    document.title = `${data.name} em ${data.city} | PoolDay`
+    aplicarMeta(metaDoEspaco(data))
     const [{ data: hostData }, { data: reviewData }] = await Promise.all([
       supabase.from('public_profiles').select('name, created_at').eq('id', data.host_id).single(),
       supabase.from('reviews').select('rating, comment, created_at, reviewer_id').eq('property_id', id).order('created_at', { ascending: false }).limit(20),

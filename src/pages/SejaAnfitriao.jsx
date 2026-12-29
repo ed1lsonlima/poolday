@@ -60,7 +60,7 @@ const PERGUNTAS = [
 
 const VANTAGENS = [
   { icon: Link2, titulo: 'Uma página só do seu espaço', texto: 'Fotos, comodidades, regras, preço e agenda num link. Coloque na bio do Instagram e mande no WhatsApp.' },
-  { icon: Search, titulo: 'Gente procurando', texto: 'Quem busca piscina ou chácara por diária na sua cidade encontra o seu espaço no PoolDay.' },
+  { icon: Search, titulo: 'Gente procurando', texto: 'Quem busca piscina ou chácara por diária em Maceió e em outras cidades encontra o seu espaço no PoolDay.' },
   { icon: CalendarDays, titulo: 'Agenda sempre em dia', texto: 'Você marca os dias em que recebe. Dia reservado sai da agenda sozinho. Nada de reservar o mesmo dia duas vezes.' },
   { icon: LayoutDashboard, titulo: 'Tudo num lugar só', texto: 'Reservas, pagamentos e conversas com clientes ficam no seu painel, e não espalhados em prints e anotações.' },
   { icon: ShieldCheck, titulo: 'Reserva paga e garantida', texto: 'O cliente paga a diária pelo site para reservar. Reserva paga não é cancelada, e o endereço só aparece depois do pagamento.' },
@@ -144,7 +144,7 @@ export default function SejaAnfitriao() {
         <div className="relative max-w-6xl mx-auto px-5 pt-10 pb-14 md:pt-16 md:pb-20 grid md:grid-cols-[1.1fr_1fr] gap-10 md:gap-6 items-center">
           <div className="text-center md:text-left">
             <span className="inline-flex items-center gap-1.5 bg-white border border-primary-100 text-primary-700 px-3.5 py-1.5 rounded-full text-sm font-semibold shadow-sm">
-              <Waves size={15} /> Para donos de piscina e chácara
+              <Waves size={15} /> Para donos de piscina e chácara em Alagoas
             </span>
             <h1 className="mt-5 text-[2rem] leading-[1.15] md:text-5xl md:leading-[1.1] font-extrabold tracking-tight text-gray-900">
               Seu espaço organizado, com <span className="text-primary-600">página própria</span> e agenda em dia
@@ -164,7 +164,7 @@ export default function SejaAnfitriao() {
                 <MessageCircle size={20} className="text-emerald-500" /> Tirar dúvida
               </a>
             </div>
-            <p className="mt-4 text-sm text-gray-500">Grátis para anunciar. Sem mensalidade.</p>
+            <p className="mt-4 text-sm text-gray-500">Grátis para anunciar. Sem mensalidade. <Link to="/anunciar-piscina-maceio" className="underline">Seu espaço é em Maceió? Veja o que preparar</Link></p>
           </div>
 
           <Celular src="/anfitriao/pagina-espaco.jpg" alt="Página de um espaço no PoolDay, com fotos, comodidades e regras" />

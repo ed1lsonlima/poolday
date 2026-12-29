@@ -8,7 +8,8 @@ import ErrorBoundary from './components/common/ErrorBoundary'
 import ScrollToTop from './components/common/ScrollToTop'
 import VisitTracker from './components/common/VisitTracker'
 import ReferralCapture from './components/referral/ReferralCapture'
-import { SITE_URL } from './lib/site'
+import { aplicarMeta } from './lib/metaTags'
+import { metaDaPagina } from './lib/paginas'
 
 const Home = lazy(() => import('./pages/Home'))
 const Explore = lazy(() => import('./pages/Explore'))
@@ -31,6 +32,7 @@ const AcordoAnfitriao = lazy(() => import('./pages/AcordoAnfitriao'))
 const Cancelamento = lazy(() => import('./pages/Cancelamento'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const SejaAnfitriao = lazy(() => import('./pages/SejaAnfitriao'))
+const AnuncieMaceio = lazy(() => import('./pages/AnuncieMaceio'))
 const ReferralLink = lazy(() => import('./pages/ReferralLink'))
 const Indique = lazy(() => import('./pages/Indique'))
 const IndiquePainel = lazy(() => import('./pages/IndiquePainel'))
@@ -44,38 +46,11 @@ function IrParaAreaDoDono({ destino }) {
   return null
 }
 
-const META = {
-  '/': ['Aluguel de Piscina e Chácara por Diária | PoolDay', 'Alugue piscina ou chácara por diária para o seu dia de lazer com a família e os amigos. Veja fotos, escolha a data e pague com segurança pelo PoolDay.'],
-  '/admin': ['Administração — PoolDay', 'Painel privado de administração da plataforma PoolDay.'],
-  '/painel': ['Painel do dono — PoolDay', 'Painel privado com os números do PoolDay.'],
-  '/explorar': ['Piscinas e Chácaras para Alugar por Diária | PoolDay', 'Veja piscinas e chácaras disponíveis para alugar por diária. Escolha a cidade e a data e reserve com pagamento seguro.'],
-  '/cadastro': ['Criar conta — PoolDay', 'Crie sua conta no PoolDay para reservar ou anunciar um espaço.'],
-  '/entrar': ['Entrar — PoolDay', 'Entre na sua conta PoolDay.'],
-  '/recuperar-senha': ['Recuperar senha — PoolDay', 'Receba um link seguro para redefinir sua senha.'],
-  '/redefinir-senha': ['Redefinir senha — PoolDay', 'Cadastre uma nova senha para sua conta PoolDay.'],
-  '/seja-anfitriao': ['Anuncie sua Piscina ou Chácara por Diária | PoolDay', 'Página própria para a sua piscina ou chácara, com fotos, comodidades, regras e agenda dos dias livres. Pare de responder as mesmas perguntas no Instagram. Grátis para anunciar.'],
-  '/indique': ['Indique um anfitrião: R$ 30 quando o espaço for aprovado — PoolDay', 'Conhece alguém que aluga piscina ou chácara? Indique e ganhe R$ 30 no Pix quando o espaço dele for cadastrado completo e aprovado no PoolDay.'],
-  '/indique/painel': ['Minhas indicações — PoolDay', 'Acompanhe suas indicações de anfitriões no PoolDay.'],
-  '/indique/regras': ['Regulamento: Indique um anfitrião — PoolDay', 'Regras do programa de indicação de anfitriões do PoolDay.'],
-  '/termos': ['Termos de Uso — PoolDay', 'Termos de uso da plataforma PoolDay.'],
-  '/privacidade': ['Política de Privacidade — PoolDay', 'Como o PoolDay coleta, utiliza e protege seus dados.'],
-  '/acordo-anfitriao': ['Acordo do Anfitrião — PoolDay', 'Condições para anunciar espaços no PoolDay.'],
-  '/cancelamento': ['Política de Cancelamento — PoolDay', 'Regras de pagamento e cancelamento das reservas no PoolDay.'],
-}
-
 function PageMeta() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const [title, description] = META[pathname] || (pathname.startsWith('/espaco/')
-      ? ['Espaço para reservar — PoolDay', 'Veja fotos, comodidades e disponibilidade deste espaço.']
-      : ['PoolDay — Piscinas e espaços de lazer', 'Reserve espaços de lazer por diária.'])
-    document.title = title
-    const canonical = document.querySelector('link[rel="canonical"]')
-    if (canonical) canonical.href = `${SITE_URL}${pathname}`
-    const descriptionTag = document.querySelector('meta[name="description"]')
-    if (descriptionTag) descriptionTag.content = description
-    const ogUrl = document.querySelector('meta[property="og:url"]')
-    if (ogUrl) ogUrl.content = `${SITE_URL}${pathname}`
+    // A página do espaço já chega pronta do servidor e se atualiza quando o anúncio carrega.
+    if (!pathname.startsWith('/espaco/')) aplicarMeta(metaDaPagina(pathname))
   }, [pathname])
   return null
 }
@@ -141,6 +116,7 @@ export default function App() {
           <Route path="/cadastro" element={<Register />} />
           {/* Landing do Google Ads pra captar anfitriao (standalone, sem Header/Footer) */}
           <Route path="/seja-anfitriao" element={<SejaAnfitriao />} />
+          <Route path="/anunciar-piscina-maceio" element={<Layout><AnuncieMaceio /></Layout>} />
           <Route path="/i/:codigo" element={<ReferralLink />} />
           <Route path="/indique" element={<Layout><Indique /></Layout>} />
           <Route path="/indique/painel" element={<ProtectedRoute><Layout><IndiquePainel /></Layout></ProtectedRoute>} />

@@ -1,3 +1,5 @@
+import { PAGINAS } from './paginas.js'
+
 // Endereço público único do PoolDay. Usado no navegador (VITE_SITE_URL),
 // nas funções da Vercel (SITE_URL) e no build (canonical, og, sitemap, robots).
 export const DEFAULT_SITE_URL = 'https://www.pooldaybr.com'
@@ -26,19 +28,17 @@ export function authRedirectOrigin(location, siteUrl = DEFAULT_SITE_URL) {
   return (isLocal || isPreview) && location?.origin ? location.origin : site
 }
 
-export const SITE_PATHS = ['/', '/explorar', '/seja-anfitriao', '/indique', '/cadastro', '/termos', '/privacidade', '/acordo-anfitriao', '/cancelamento']
+export const SITE_PATHS = Object.keys(PAGINAS).filter(caminho => PAGINAS[caminho].sitemap)
 
-export function sitemapXml(siteUrl) {
+// espacos: caminhos dos espaços aprovados e ativos (só o middleware conhece; o arquivo do build é a reserva).
+export function sitemapXml(siteUrl, espacos = []) {
   const site = normalizeSiteUrl(siteUrl)
-  const meta = { '/': ['daily', '1.0'], '/explorar': ['daily', '0.9'], '/cadastro': ['monthly', '0.5'], '/seja-anfitriao': ['weekly', '0.8'], '/indique': ['monthly', '0.6'] }
-  const urls = SITE_PATHS.map(path => {
-    const [freq, priority] = meta[path] || ['yearly', '0.2']
-    return `  <url><loc>${site}${path}</loc><changefreq>${freq}</changefreq><priority>${priority}</priority></url>`
-  })
+  const urls = [...SITE_PATHS.map(path => [path, ...PAGINAS[path].sitemap]), ...espacos.map(path => [path, 'weekly', '0.7'])]
+    .map(([path, freq, priority]) => `  <url><loc>${site}${path}</loc><changefreq>${freq}</changefreq><priority>${priority}</priority></url>`)
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
 }
 
 export function robotsTxt(siteUrl) {
   const site = normalizeSiteUrl(siteUrl)
-  return ['User-agent: *', 'Allow: /', 'Disallow: /anfitriao', 'Disallow: /perfil', 'Disallow: /reservas', 'Disallow: /favoritos', 'Disallow: /admin', 'Disallow: /indique-e-ganhe', 'Disallow: /indique/painel', 'Disallow: /dono', 'Disallow: /painel', 'Disallow: /api/', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n')
+  return ['User-agent: *', 'Allow: /', 'Allow: /anfitriao/*.jpg', 'Disallow: /anfitriao', 'Disallow: /perfil', 'Disallow: /reservas', 'Disallow: /favoritos', 'Disallow: /admin', 'Disallow: /indique-e-ganhe', 'Disallow: /indique/painel', 'Disallow: /dono', 'Disallow: /painel', 'Disallow: /api/', '', `Sitemap: ${site}/sitemap.xml`, ''].join('\n')
 }

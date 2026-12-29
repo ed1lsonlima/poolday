@@ -12,7 +12,7 @@ export default function Footer() {
               <span className="font-bold text-white text-lg">PoolDay</span>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed">
-              Alugue piscinas e espaços incríveis por diária. A melhor experiência aquática te espera.
+              Piscinas e chácaras por diária, começando por Maceió e região, em Alagoas.
             </p>
             <div className="flex gap-3 mt-4">
               <a href="https://instagram.com/pooldaybr" target="_blank" rel="noreferrer"
@@ -35,6 +35,7 @@ export default function Footer() {
             <h4 className="font-semibold text-white mb-3">Anfitrião</h4>
             <ul className="space-y-2 text-sm">
               <li><Link to="/cadastro?role=host" className="hover:text-white transition-colors">Anuncie seu espaço</Link></li>
+              <li><Link to="/anunciar-piscina-maceio" className="hover:text-white transition-colors">Anunciar em Maceió</Link></li>
               <li><Link to="/acordo-anfitriao" className="hover:text-white transition-colors">Como ser anfitrião</Link></li>
               <li><Link to="/indique" className="hover:text-white transition-colors">Indique um anfitrião</Link></li>
             </ul>

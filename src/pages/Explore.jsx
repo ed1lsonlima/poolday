@@ -8,6 +8,7 @@ import CidadeBusca from '../components/common/CidadeBusca'
 import { carregarCidades, melhorCidade } from '../lib/cidades'
 import { guestTotal } from '../lib/hostPricing'
 import PropertyCard from '../components/common/PropertyCard'
+import { PAGINAS } from '../lib/paginas'
 import DatePicker from '../components/common/DatePicker'
 import { normalizeBookingDate } from '../components/common/BookingCalendar'
 import { Search, SlidersHorizontal, X, Waves } from 'lucide-react'
@@ -134,7 +135,7 @@ export default function Explore() {
     const cidade = params.get('cidade')
     document.title = cidade
       ? `Espaços em ${cidade} — PoolDay`
-      : 'Explorar espaços — PoolDay'
+      : PAGINAS['/explorar'].titulo
   }, [params])
 
   function pushFilters(next) {
@@ -169,6 +170,7 @@ export default function Explore() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <h1 className="sr-only">Piscinas e chácaras para alugar por diária</h1>
       {/* Barra de busca */}
       <div className="bg-white border-b border-gray-100 sticky top-16 z-40 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 py-3 flex gap-2">

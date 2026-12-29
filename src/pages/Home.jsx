@@ -159,6 +159,7 @@ const VANTAGENS = [
 ]
 
 const FAQS = [
+  { q: 'Em quais cidades o PoolDay funciona?', a: 'Estamos começando por Maceió e região, em Alagoas. Donos de piscinas e chácaras de outras cidades também podem cadastrar o espaço.' },
   { q: 'Como funciona a reserva?', a: 'Busque o espaço ideal, escolha a data e pague pelo site. O preço mostrado já é o final, com a taxa de serviço incluída. A data fica garantida assim que o pagamento é confirmado.' },
   { q: 'O que está incluído na reserva?', a: 'Cada anfitrião define o que está incluído. Veja as comodidades e as regras na página do espaço antes de reservar.' },
   { q: 'Quantas pessoas posso levar?', a: 'Cada espaço tem uma capacidade máxima definida pelo anfitrião, informada na página do espaço.' },
@@ -327,8 +328,8 @@ export default function Home() {
           </h1>
           <p className="text-white/90 text-base mb-8 drop-shadow">
             {fechado
-              ? 'Aluguel de piscinas e chácaras por diária, perto de você.'
-              : 'Aluguel de piscinas e chácaras por diária, com pagamento seguro.'}
+              ? 'Aluguel de piscinas e chácaras por diária, começando por Maceió e região.'
+              : 'Piscinas e chácaras por diária, começando por Maceió e região, com pagamento seguro.'}
           </p>
 
           {clientesAbertos === null ? (
@@ -450,8 +451,8 @@ export default function Home() {
           ) : featured.length === 0 ? (
             <>
               <Reveal>
-                <h2 className="text-2xl font-extrabold text-gray-800">Piscinas e chácaras em Maceió</h2>
-                <p className="text-gray-500 text-sm mt-1 mb-5">O tipo de espaço que você encontra no PoolDay.</p>
+                <h2 className="text-2xl font-extrabold text-gray-800">Começando por Maceió e região</h2>
+                <p className="text-gray-500 text-sm mt-1 mb-5">Estamos cadastrando os primeiros espaços. As fotos abaixo são exemplos.</p>
               </Reveal>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-6">
                 {EXEMPLOS.map(ex => <ExemploCard key={ex.nome} ex={ex} />)}
