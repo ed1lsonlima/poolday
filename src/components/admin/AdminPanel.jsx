@@ -21,7 +21,7 @@ export const LABEL = {
   approve_property: 'Aprovar espaço', reject_property: 'Recusar espaço', pause_property: 'Pausar espaço',
   suspend_user: 'Suspender conta', restore_user: 'Restaurar conta', verify_user: 'Marcar verificado',
   unverify_user: 'Remover verificação', resolve_event: 'Arquivar aviso (não aprova espaço)',
-  view_booking_chat: 'Consulta de conversa', view_property: 'Revisão de anúncio',
+  view_booking_chat: 'Consulta de conversa', marcar_lista_espera: 'Lista de espera', view_property: 'Revisão de anúncio',
   marcar_indicacao_paga: 'Marcar indicação como paga', recusar_indicacao: 'Recusar indicação',
   desativar_indicador: 'Bloquear link do indicador', reativar_indicador: 'Reativar link do indicador',
   invalidar_fraude: 'Invalidar indicação por fraude', configurar_programa: 'Configurar programa de indicação', registrar_verificacao: 'Checklist de indicação',

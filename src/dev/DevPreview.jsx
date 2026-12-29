@@ -53,11 +53,24 @@ const data = {
   ],
   generatedAt: new Date().toISOString(), ownerId: uid(1),
 }
+const listaExemplo = [
+  { id: 1, nome: 'maria exemplo', whatsapp: '82900000001', cidade: 'Maceió', created_at: day(1), procura_avisado_em: null, abertura_avisado_em: null },
+  { id: 2, nome: 'JOSÉ DE EXEMPLO COM UM NOME BEM COMPRIDO PARA TESTAR', whatsapp: '5582900000002', cidade: 'Barra de São Miguel', created_at: day(2), procura_avisado_em: day(1), abertura_avisado_em: null },
+  { id: 3, nome: 'Rita Fictícia', whatsapp: '558200', cidade: null, created_at: day(3), procura_avisado_em: null, abertura_avisado_em: null },
+]
+const CAMPO_AVISADO = { procura: 'procura_avisado_em', abertura: 'abertura_avisado_em' }
 const fake = async () => { toast.success('Pré-visualização: nada foi enviado.'); return true }
 
 function AdminPreview() {
   const [tab, setTab] = useState('overview')
-  return <AdminPanel data={data} tab={tab} onTab={setTab} busy={false} error="" onReload={async () => {}} acting={false} onAction={fake} onApprove={fake}
+  const [listaEspera, setListaEspera] = useState(listaExemplo)
+  const [clientesAbertos, setClientesAbertos] = useState(false)
+  async function agir(body) {
+    if (body.action === 'marcar_lista_espera') setListaEspera(atual => atual.map(item => item.id === body.id ? { ...item, [CAMPO_AVISADO[body.modelo]]: body.avisado ? new Date().toISOString() : null } : item))
+    if (body.action === 'definir_clientes_abertos') setClientesAbertos(body.abertos)
+    return fake()
+  }
+  return <AdminPanel data={{ ...data, listaEspera, clientesAbertos }} tab={tab} onTab={setTab} busy={false} error="" onReload={async () => {}} acting={false} onAction={agir} onApprove={fake}
     onOpenProperty={async id => ({ ...properties.find(p => p.id === id), type: 'pool', max_capacity: 20, hora_inicio: 8, hora_fim: 18, available_days: [0, 6], amenities: ['Churrasqueira'], address: 'Endereço fictício' })}
     onOpenChat={async id => ({ booking: { id }, acceptances: [], messages: [{ id: 'm1', sender_id: uid(3), content: 'Olá! Chego às 9h.', created_at: day(1) }], reports: [], moderation: [{ id: 'x', kind: 'telefone', content: '[bloqueado]' }], hasMore: false })}/>
 }

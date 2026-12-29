@@ -24,6 +24,7 @@ const SUCCESS = {
   approve_property: 'Espaço aprovado e publicado. O anfitrião foi avisado.',
   marcar_indicacao_paga: 'Indicação marcada como paga e registrada na auditoria.',
   definir_clientes_abertos: 'Pronto. A mudança já vale no site e ficou registrada na auditoria.',
+  marcar_lista_espera: 'Lista de espera atualizada.',
   decidir_verificacao: 'Verificação concluída. O anfitrião foi avisado no painel.',
 }
 

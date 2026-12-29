@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { DoorClosed, DoorOpen } from 'lucide-react'
-import { ExportButton } from './AdminUI'
-
-const dia = iso => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Maceio' })
-const zap = numero => `(${numero.slice(-11, -9)}) ${numero.slice(-9, -4)}-${numero.slice(-4)}`
+import ListaEsperaAdmin from './ListaEsperaAdmin'
 
 // Abre ou fecha as reservas para clientes e mostra quem pediu para ser avisado.
 export default function PreLancamento({ abertos, lista, acting, onAction }) {
@@ -28,12 +25,6 @@ export default function PreLancamento({ abertos, lista, acting, onAction }) {
       <button className="btn-primary px-4 disabled:opacity-60" disabled={acting}>Confirmar</button>
       <button type="button" className="btn-secondary px-4" onClick={() => setConfirmando(false)}>Cancelar</button>
     </form>}
-    <div className="mt-4 border-t border-gray-100 pt-4">
-      <div className="flex items-center justify-between gap-3"><p className="font-semibold text-gray-900">Lista de espera: {lista.length} {lista.length === 1 ? 'pessoa' : 'pessoas'}</p><ExportButton rows={lista} name="lista-de-espera"/></div>
-      {lista.length > 0 ? <ul className="divide-y divide-gray-100 mt-2 max-h-64 overflow-y-auto">{lista.slice(0, 100).map(item => <li key={item.id} className="py-2 flex justify-between gap-3 text-sm">
-        <span className="min-w-0"><b className="block truncate">{item.nome}</b><span className="text-xs text-gray-500">{zap(item.whatsapp)}{item.cidade ? ` · ${item.cidade}` : ''}</span></span>
-        <span className="text-xs text-gray-400 shrink-0">{dia(item.created_at)}</span></li>)}</ul>
-        : <p className="text-sm text-gray-400 mt-1">Ninguém ainda.</p>}
-    </div>
+    <ListaEsperaAdmin abertos={abertos} lista={lista} acting={acting} onAction={onAction}/>
   </section>
 }

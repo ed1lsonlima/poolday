@@ -48,6 +48,13 @@ async function rows(table, columns, limit = 10000) {
   throw new Error('REPORT_LIMIT') // Never present a silently truncated financial total.
 }
 
+// Enquanto a migração não rodar, a lista de espera continua aparecendo, apenas sem as marcas de avisado.
+async function listaEsperaData() {
+  const buscar = colunas => db.from('lista_espera').select(colunas).order('created_at', { ascending: false }).limit(5000)
+  const result = await buscar('id,nome,whatsapp,cidade,created_at,procura_avisado_em,abertura_avisado_em')
+  return result.error?.code === '42703' ? buscar('id,nome,whatsapp,cidade,created_at') : result
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0')
   res.setHeader('Vary', 'Authorization')
@@ -123,6 +130,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true })
     }
 
+    // Marca ou desmarca quem já foi avisado. Não envia mensagem: quem envia é o Adm, no WhatsApp.
+    if (req.method === 'POST' && req.body?.action === 'marcar_lista_espera') {
+      const { id, modelo, avisado } = req.body
+      if (!Number.isSafeInteger(id) || id < 1 || !['procura', 'abertura'].includes(modelo) || typeof avisado !== 'boolean') return res.status(400).json({ error: 'Pessoa ou mensagem inválida.' })
+      const { error } = await db.rpc('admin_marcar_lista_espera', { p_actor: auth.user.id, p_id: id, p_modelo: modelo, p_avisado: avisado })
+      if (error) { console.error('Lista de espera:', error.code); return res.status(400).json({ error: 'Não foi possível salvar a marca. Atualize a página e tente de novo.' }) }
+      return res.status(200).json({ success: true })
+    }
+
     if (req.method === 'GET' && req.query?.action === 'property-detail') {
       const propertyId = req.query?.propertyId
       if (!uuid.test(propertyId || '')) return res.status(400).json({ error: 'Espaço inválido.' })
@@ -180,7 +196,7 @@ export default async function handler(req, res) {
     ])
     const [siteConfig, listaEspera, envios] = await Promise.all([
       db.from('site_config').select('chave,valor'),
-      db.from('lista_espera').select('id,nome,whatsapp,cidade,created_at').order('created_at', { ascending: false }).limit(5000),
+      listaEsperaData(),
       db.from('verificacao_envios').select('host_id,status,motivo,enviado_em,analisado_em').order('enviado_em', { ascending: false }).limit(5000),
     ])
     const semTabela = result => ['42P01', 'PGRST205'].includes(result.error?.code)
