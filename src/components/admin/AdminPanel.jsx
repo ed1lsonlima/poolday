@@ -7,6 +7,7 @@ import { adminHome, referralTotals, splitEvents } from '../../lib/adminInbox'
 import BrazilMap from '../common/BrazilMap'
 import ReferralTab from './ReferralTab'
 import PreLancamento from './PreLancamento'
+import CampoData from './CampoData'
 import VerificacaoFila from './VerificacaoFila'
 import { Badge, Cell, Chips, Collapsible, CopyButton, Empty, ExportButton, Metric, SummaryLine, Table } from './AdminUI'
 
@@ -57,6 +58,7 @@ export default function AdminPanel({ data, tab, onTab, busy, error, onReload, on
   const [reason, setReason] = useState('')
   const [paidOn, setPaidOn] = useState(today)
   const [bellOpen, setBellOpen] = useState(false)
+  const [limpezas, setLimpezas] = useState(0) // recria os campos de data ao limpar o período
   const [propertyDetail, setPropertyDetail] = useState(null)
   const [justApproved, setJustApproved] = useState(null)
   const [chatDetail, setChatDetail] = useState(null)
@@ -95,7 +97,7 @@ export default function AdminPanel({ data, tab, onTab, busy, error, onReload, on
   const actionButton = (action, id, name) => <button type="button" onClick={() => ask(action, id, name)} className={`${linkBtn} mr-3`}>{LABEL[action]}</button>
   const bookingLabel = id => { const booking = bookingsById.get(id); return booking ? `${propertiesById.get(booking.property_id)?.name || 'Espaço'} · ${bookingLabelBR(booking)}` : `Reserva ${String(id).slice(0, 8)}` }
   const showPeriod = ['overview', 'users', 'bookings', 'records'].includes(tab)
-  const periodBar = <div className="space-y-2"><div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2 sm:gap-3"><label className="text-xs text-gray-500 min-w-0">De<input aria-label="Início do período" type="date" className="input-field mt-1 sm:!w-auto" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)}/></label><label className="text-xs text-gray-500 min-w-0">Até<input aria-label="Fim do período" type="date" className="input-field mt-1 sm:!w-auto" value={to} min={from || undefined} onChange={e => setTo(e.target.value)}/></label>{(from || to) && <button type="button" onClick={() => { setFrom(''); setTo('') }} className="text-xs font-semibold text-primary-600 py-2 col-span-2 text-left">Todo o período</button>}</div><p className="text-xs text-gray-400">Atualizado às {new Date(data.generatedAt).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })} (Brasília). O período usa a data de criação; pendências sempre aparecem todas.</p></div>
+  const periodBar = <div className="space-y-2"><div className="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2 sm:gap-3"><div className="min-w-0 sm:w-44"><p className="text-xs text-gray-500 mb-1">De</p><CampoData key={`de-${limpezas}`} label="Início do período" value={from} max={to || undefined} onChange={setFrom}/></div><div className="min-w-0 sm:w-44"><p className="text-xs text-gray-500 mb-1">Até</p><CampoData key={`ate-${limpezas}`} label="Fim do período" value={to} min={from || undefined} onChange={setTo}/></div>{(from || to) && <button type="button" onClick={() => { setFrom(''); setTo(''); setLimpezas(n => n + 1) }} className="text-xs font-semibold text-primary-600 py-2 col-span-2 text-left">Todo o período</button>}</div><p className="text-xs text-gray-400">Atualizado às {new Date(data.generatedAt).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })} (Brasília). O período usa a data de criação; pendências sempre aparecem todas.</p></div>
 
   const people = data.users.filter(user => (!role || user.role === role) && `${user.name} ${user.email} ${user.city}`.toLowerCase().includes(search.toLowerCase()) && inPeriod(user, from, to))
   const propertyGroups = {
@@ -221,7 +223,7 @@ export default function AdminPanel({ data, tab, onTab, busy, error, onReload, on
 
     <dialog ref={dialog} onCancel={() => { if (!acting) setPending(null) }} onClose={() => setPending(null)} className="date-dialog"><form onSubmit={submit} className="p-6">
       <h2 className="font-bold text-xl">{LABEL[pending?.action]}</h2><p className="text-gray-500 text-sm mt-2 break-words">{pending?.name}</p>
-      {pending?.action === 'marcar_indicacao_paga' && <><div className="mt-4 rounded-xl bg-gray-50 p-3 text-sm"><p className="text-xs text-gray-500">Chave Pix do indicador</p><p className="font-semibold break-all">{pending.pix || 'Não informada'}</p><CopyButton value={pending.pix} label="Copiar Pix"/></div><label className="text-sm font-semibold block mt-4" htmlFor="admin-paid-on">Data do pagamento</label><input id="admin-paid-on" type="date" required className="input-field mt-2" value={paidOn} max={today()} onChange={e => setPaidOn(e.target.value)}/></>}
+      {pending?.action === 'marcar_indicacao_paga' && <><div className="mt-4 rounded-xl bg-gray-50 p-3 text-sm"><p className="text-xs text-gray-500">Chave Pix do indicador</p><p className="font-semibold break-all">{pending.pix || 'Não informada'}</p><CopyButton value={pending.pix} label="Copiar Pix"/></div><label className="text-sm font-semibold block mt-4" htmlFor="admin-paid-on">Data do pagamento</label><div className="mt-2"><CampoData id="admin-paid-on" label="Data do pagamento" required value={paidOn} max={today()} onChange={setPaidOn}/></div></>}
       <label className="text-sm font-semibold block mt-4" htmlFor="admin-reason">{pending?.action === 'marcar_indicacao_paga' ? 'Observação do pagamento' : 'Motivo da ação'}</label>
       <textarea id="admin-reason" className="input-field mt-2" rows={3} minLength={5} maxLength={pending?.action?.includes('indica') ? 500 : 1000} required value={reason} onChange={e => setReason(e.target.value)} placeholder={pending?.action === 'marcar_indicacao_paga' ? 'Ex.: Pix enviado, comprovante 1234' : 'Descreva o que foi verificado...'}/>
       <p className="text-xs text-gray-400 mt-2">A ação e o texto ficarão registrados na auditoria.</p>
